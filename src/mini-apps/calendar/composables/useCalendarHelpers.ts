@@ -10,10 +10,18 @@ import { formatDateString } from '../helpers';
  * — and hands back a day-keyed map. A second opinion in this file is exactly
  * what let the grid draw an appointment the reminder loop never fired for.
  */
+/** Whether an event is waiting out an undo, itself or as part of its calendar. */
+export const isHeld = (held: Set<string>, e: Pick<EventMetadata, 'id' | 'subscription_id'>): boolean =>
+    held.has(e.id) || (!!e.subscription_id && held.has(e.subscription_id));
+
 export function useCalendarHelpers(
     tasksByDate: Ref<Map<string, TaskMetadata[]>>,
     eventsByDate: Ref<Map<string, EventMetadata[]>>,
-    /** Deleted on screen and waiting out the undo window; see `useEventForm`. */
+    /**
+     * Deleted on screen and waiting out the undo window; see `useEventForm`.
+     * Holds a subscription's id too, while the calendar it follows is being
+     * removed: every event it brought leaves the screen with it.
+     */
     heldEventIds?: Ref<Set<string>>,
 ) {
     const getTasksForDate = (dateStr: string): TaskMetadata[] =>
@@ -22,7 +30,7 @@ export function useCalendarHelpers(
     const getEventsForDate = (dateStr: string): EventMetadata[] => {
         const events = eventsByDate.value.get(dateStr) ?? [];
         const held = heldEventIds?.value;
-        return held?.size ? events.filter(e => !held.has(e.id)) : events;
+        return held?.size ? events.filter(e => !isHeld(held, e)) : events;
     };
 
     const getMonthViewItems = (dateStr: string) => {

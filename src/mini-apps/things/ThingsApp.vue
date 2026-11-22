@@ -47,7 +47,6 @@ import { kindFromTemplate, templateCreates, templateKindNames, existingTemplateK
 import { i18n, loadAllLocales } from '../../i18n';
 import { iconNamed } from '../../shared/views/nodeTypeIcon';
 import UndoToast from '../../shared/components/UndoToast.vue';
-import ConfirmModal from '../../shared/components/ConfirmModal.vue';
 import LockScreen from '../../shared/components/LockScreen.vue';
 // Both come from the Notes app rather than being copied. The history modal is
 // already node-generic underneath — `list_node_versions` and friends take a
@@ -60,6 +59,7 @@ import { useNoteExport } from '../note/composables/useNoteExport';
 import type { NoteItem } from '../note/helpers';
 import { useThingsRowActions, UNDO_WINDOW_SECONDS } from './composables/useThingsRowActions';
 import { confirmDelete } from '../../composables/useConfirmDelete';
+import { useUndoableAction } from '../../composables/useUndoableAction';
 import { useThingsLock } from './composables/useThingsLock';
 import { routeForNodeType, nameForNodeType } from '../../shared/nodeRoutes';
 import { appName } from '../../shared/appRegistry';
@@ -134,40 +134,23 @@ const duplicateRow = async (row: QueryRow) => {
 };
 
 /**
- * The question in front of a removal that cannot be taken back.
- *
- * Deleting a thing or a saved view is an ordinary delete — one press, the
- * trash behind it, and only the app-wide "Ask before deleting"
- * (`confirmDelete`) in front of it, as everywhere else. What still asks here
- * is what no undo covers: the `×` beside a property deletes the key from the
- * file on the spot, so the message carries the consequence rather than the
- * gesture, and a confirmation is the one place somebody is certain to read it.
- */
-const confirming = ref<{
-  title: string;
-  message: string;
-  /** The word on the button, which is the last thing read before committing. */
-  verb: string;
-  run: () => unknown;
-} | null>(null);
-
-const askThen = (title: string, message: string, verb: string, run: () => unknown) => {
-  confirming.value = { title, message, verb, run };
-};
-
-const runConfirmed = async () => {
-  const pending = confirming.value;
-  confirming.value = null;
-  await pending?.run();
-};
-
-/**
  * Take a field off this node. The only one of the four that deletes a value.
  *
- * The patch names the key as `null`, which is the delete in the write
- * contract — the value is gone from the file on the next save.
+ * An ordinary delete, like a thing or a saved view: one press, only the
+ * app-wide "Ask before deleting" (`confirmDelete`) in front of it, and an undo
+ * behind it. It cannot wait out the window unwritten the way a file does — the
+ * panel saves on every blur, and the rows it saves are the rows on screen — so
+ * the work is done up front, as the calendar does for a drag: the key is
+ * patched to `null` now, and Undo puts the row back and saves again. A field
+ * is a line in a file that stays put, so there is no sync tombstone to race.
+ *
+ * The undo lasts only while this node is open: Undo writes through the panel,
+ * and a panel showing another node has nowhere to put the row back.
  */
-const askRemoveField = (index: number) => {
+const fieldUndo = useUndoableAction();
+watch(() => detail.node.value?.id, () => void fieldUndo.commit());
+
+const askRemoveField = async (index: number) => {
   const field = detail.fields.value[index];
   if (!field) return;
   if (!field.key.trim() && !field.value.trim()) {
@@ -175,15 +158,29 @@ const askRemoveField = (index: number) => {
     detail.removeField(index);
     return;
   }
-  askThen(
-    t('things.remove_field_title'),
-    t('things.remove_field_message', { field: field.key || t('things.field_name') }),
-    t('things.delete'),
-    async () => {
-      detail.removeField(index);
-      await detail.save();
-    },
-  );
+  const name = field.key || t('things.field_name');
+  const nodeId = detail.node.value?.id;
+  if (!(await confirmDelete({ name, toTrash: false }))) return;
+  // The question may have been open over a node that has since closed.
+  if (detail.node.value?.id !== nodeId || detail.fields.value[index] !== field) return;
+  const row = { ...field };
+  const putBack = () => {
+    const at = Math.min(index, detail.fields.value.length);
+    detail.fields.value.splice(at, 0, { ...row });
+  };
+  detail.removeField(index);
+  await detail.save();
+  if (detail.error.value) {
+    // Not written, and the panel already says why: show the row again rather
+    // than a field that looks gone and is still in the file.
+    putBack();
+    return;
+  }
+  void fieldUndo.run(t('common.deleted_item', { name }), () => {}, () => {
+    if (detail.node.value?.id !== nodeId) return;
+    putBack();
+    void detail.save();
+  });
 };
 
 /** A thing to the trash, with the undo toast behind it. */
@@ -1166,7 +1163,7 @@ const openView = (view: SavedView) => {
 const onEscape = (event: KeyboardEvent) => {
   if (event.key !== 'Escape') return;
   if (pickingTypeAt.value || pickingFieldAt.value || merging.value || erasing.value) return;
-  if (confirming.value || !detail.node.value) return;
+  if (!detail.node.value) return;
   closeNode();
 };
 
@@ -2240,16 +2237,10 @@ onBeforeUnmount(() => {
       @export="(o: any) => nodeExport.handleExportOption(o)"
     />
 
-    <ConfirmModal
-      :show="!!confirming"
-      :title="confirming?.title ?? ''"
-      :message="confirming?.message ?? ''"
-      :confirm-text="confirming?.verb ?? t('things.delete')"
-      :cancel-text="t('things.cancel')"
-      is-destructive
-      @confirm="runConfirmed"
-      @cancel="confirming = null"
-    />
+    <UndoToast :show="fieldUndo.show.value" :restart-key="fieldUndo.key.value"
+      :message="fieldUndo.message.value" :undo-label="t('things.undo')"
+      :seconds="fieldUndo.seconds" @undo="fieldUndo.undo"
+      @pause="fieldUndo.pause" @resume="fieldUndo.resume" />
 
     <UndoToast
       :show="!!rowActions.trashed.value"

@@ -64,14 +64,24 @@ export function useSynRuns(vaultPath: () => string) {
     }
   };
 
+  /**
+   * Throws when the removal fails, so the undo that called it can put the run
+   * back. The panel's error line says why as well.
+   */
   const deleteRun = async (runId: string) => {
     try {
       await invoke('syn_delete_run', { vaultPath: vaultPath(), runId });
-      if (selected.value?.id === runId) selected.value = null;
-      await loadRuns();
     } catch (e) {
       logger.error('[Syn] Failed to delete run', e);
       error.value = asMessage(e);
+      throw e;
+    }
+    if (selected.value?.id === runId) selected.value = null;
+    // The run is gone; a reload that fails is not the delete failing.
+    try {
+      await loadRuns();
+    } catch (e) {
+      logger.error('[Syn] Deleted the run but could not reload the list', e);
     }
   };
 

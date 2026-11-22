@@ -5,11 +5,13 @@ import { Target, Plus, TrendingUp, AlertCircle, CheckCircle2, Calendar, ChevronD
 import type { Budget, BudgetItem, Category, Transaction } from '../types';
 import BudgetModal from './BudgetModal.vue';
 import { confirmDelete } from '../../../composables/useConfirmDelete';
+import { useUndoableAction } from '../../../composables/useUndoableAction';
+import UndoToast from '../../../shared/components/UndoToast.vue';
 import { formatCurrency } from '../currency';
 import { categoryName } from '../categories';
 import * as calc from '../calc';
 
-const { locale } = useI18n();
+const { t, locale } = useI18n();
 
 const props = defineProps<{
     budgets: Budget[];
@@ -59,14 +61,39 @@ const newBudgetType = ref<'monthly' | 'custom'>('monthly');
 const newBudgetStartDate = ref('');
 const newBudgetEndDate = ref('');
 
+/**
+ * Budgets and their lines live in the finance config, not the Trash, so a
+ * delete is held: off the screen at once, written out of the config only when
+ * the undo window closes, and Undo is the way back. Until then the config —
+ * `props.budgets` — still has it, which is why every other write keeps
+ * working from `props.budgets` and only the screen reads `shownBudgets`.
+ */
+const heldBudgetIds = ref(new Set<string>());
+const heldItemIds = ref(new Set<string>());
+const toggleHeld = (set: typeof heldBudgetIds, id: string, on: boolean) => {
+    const next = new Set(set.value);
+    if (on) next.add(id); else next.delete(id);
+    set.value = next;
+};
+const shownBudgets = computed<Budget[]>(() => {
+    if (!heldBudgetIds.value.size && !heldItemIds.value.size) return props.budgets;
+    return props.budgets
+        .filter(b => !heldBudgetIds.value.has(b.id))
+        .map(b => (b.items.some(i => heldItemIds.value.has(i.id))
+            ? { ...b, items: b.items.filter(i => !heldItemIds.value.has(i.id)) }
+            : b));
+});
+// No `onError`: the parent's save reports its own failures.
+const removal = useUndoableAction();
+
 // Auto-select first budget
-watch(() => props.budgets, (newBudgets) => {
+watch(shownBudgets, (newBudgets) => {
     if (newBudgets.length > 0 && !newBudgets.some(b => b.id === selectedBudgetId.value)) {
         selectedBudgetId.value = newBudgets[0].id;
     }
 }, { immediate: true });
 
-const selectedBudget = computed(() => props.budgets.find(b => b.id === selectedBudgetId.value) || null);
+const selectedBudget = computed(() => shownBudgets.value.find(b => b.id === selectedBudgetId.value) || null);
 const isCustom = computed(() => selectedBudget.value?.type === 'custom');
 
 // --- Item stats for selected budget ---
@@ -160,19 +187,24 @@ const handleSaveItem = (item: BudgetItem) => {
     showItemModal.value = false;
 };
 
-// Budgets live in the finance config, not the Trash. They ask only with
-// "Ask before deleting" on.
+// Asks only with "Ask before deleting" on; see `shownBudgets` for the undo.
 const handleDeleteItem = async (id: string) => {
     if (!selectedBudget.value) return;
+    const budgetId = selectedBudget.value.id;
     const item = selectedBudget.value.items.find(i => i.id === id);
-    if (!(await confirmDelete({ name: item?.name, toTrash: false }))) return;
-    if (!selectedBudget.value) return;
-    const newBudgets = props.budgets.map(b => {
-        if (b.id !== selectedBudget.value!.id) return b;
-        return { ...b, items: b.items.filter(i => i.id !== id) };
-    });
-    emit('save-budgets', newBudgets);
+    if (!item) return;
+    if (!(await confirmDelete({ name: item.name, toTrash: false }))) return;
     showItemModal.value = false;
+    toggleHeld(heldItemIds, id, true);
+    await removal.run(
+        t('common.deleted_item', { name: item.name }),
+        () => {
+            toggleHeld(heldItemIds, id, false);
+            emit('save-budgets', props.budgets.map(b =>
+                b.id === budgetId ? { ...b, items: b.items.filter(i => i.id !== id) } : b));
+        },
+        () => toggleHeld(heldItemIds, id, false),
+    );
 };
 
 // --- Budget container actions ---
@@ -214,12 +246,22 @@ const updateBudget = () => {
 };
 
 const deleteBudget = async () => {
-    if (!selectedBudget.value) return;
-    if (!(await confirmDelete({ name: selectedBudget.value.name, toTrash: false }))) return;
-    if (!selectedBudget.value) return;
-    const newBudgets = props.budgets.filter(b => b.id !== selectedBudget.value!.id);
-    emit('save-budgets', newBudgets);
+    const budget = selectedBudget.value;
+    if (!budget) return;
+    if (!(await confirmDelete({ name: budget.name, toTrash: false }))) return;
     showEditBudgetForm.value = false;
+    toggleHeld(heldBudgetIds, budget.id, true);
+    await removal.run(
+        t('common.deleted_item', { name: budget.name }),
+        () => {
+            toggleHeld(heldBudgetIds, budget.id, false);
+            emit('save-budgets', props.budgets.filter(b => b.id !== budget.id));
+        },
+        () => {
+            toggleHeld(heldBudgetIds, budget.id, false);
+            selectedBudgetId.value = budget.id;
+        },
+    );
 };
 
 const openEditBudgetForm = () => {
@@ -252,10 +294,10 @@ const resetNewBudgetForm = () => {
             </div>
             
             <!-- Budget Dropdown -->
-            <div v-if="budgets.length > 0" class="flex items-center gap-2">
+            <div v-if="shownBudgets.length > 0" class="flex items-center gap-2">
                 <div class="relative">
                     <select v-model="selectedBudgetId" class="appearance-none bg-transparent text-lg font-bold text-text dark:text-text-dark pr-7 pl-1 py-1 focus:outline-none cursor-pointer hover:text-accent transition-colors">
-                        <option v-for="b in budgets" :key="b.id" :value="b.id">{{ b.name }}</option>
+                        <option v-for="b in shownBudgets" :key="b.id" :value="b.id">{{ b.name }}</option>
                     </select>
                     <ChevronDown class="w-4 h-4 text-gray-500 dark:text-gray-400 absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
@@ -338,7 +380,7 @@ const resetNewBudgetForm = () => {
     </div>
 
     <!-- Empty State: No budgets at all -->
-    <div v-if="budgets.length === 0 && !showNewBudgetForm" class="bg-surface dark:bg-surface-dark border border-border dark:border-border-dark rounded-2xl p-10 shadow-sm text-center flex-1 flex flex-col items-center justify-center">
+    <div v-if="shownBudgets.length === 0 && !showNewBudgetForm" class="bg-surface dark:bg-surface-dark border border-border dark:border-border-dark rounded-2xl p-10 shadow-sm text-center flex-1 flex flex-col items-center justify-center">
         <div class="w-14 h-14 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
             <Target class="w-7 h-7 text-gray-500 dark:text-gray-400" />
         </div>
@@ -469,5 +511,10 @@ const resetNewBudgetForm = () => {
         @save="handleSaveItem"
         @delete="handleDeleteItem"
     />
+
+    <UndoToast :show="removal.show.value" :restart-key="removal.key.value"
+      :message="removal.message.value" :undo-label="t('common.undo')"
+      :seconds="removal.seconds" @undo="removal.undo"
+      @pause="removal.pause" @resume="removal.resume" />
   </div>
 </template>

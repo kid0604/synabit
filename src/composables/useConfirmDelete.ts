@@ -21,6 +21,11 @@ export interface DeleteQuestion {
   count?: number;
   /** False when the thing does not go to the trash — the dialog then says undo is the only way back. */
   toTrash?: boolean;
+  /**
+   * The body in place of the Trash/undo line, for a removal where "delete"
+   * would frighten: taking a folder out of Files leaves every file on disk.
+   */
+  body?: string;
 }
 
 interface Pending extends DeleteQuestion {

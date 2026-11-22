@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Loader2, Plus, X } from 'lucide-vue-next';
 import { isMobileOS } from '../../../shared/platformScope';
 import { useSynConnectors } from '../composables/useSynConnectors';
+import { confirmDelete } from '../../../composables/useConfirmDelete';
+import { useUndoableAction } from '../../../composables/useUndoableAction';
+import UndoToast from '../../../shared/components/UndoToast.vue';
 import { draftFrom, statusLine, type ConnectorDraft, type ConnectorView, type ConnectorTested } from '../connector';
 
 const props = defineProps<{ vaultPath: string }>();
@@ -15,13 +18,20 @@ const { servers, busy, error, load, reconnect, save, remove, test } = useSynConn
 const draft = ref<ConnectorDraft | null>(null);
 /** What Test found for the draft as it stands. Cleared when it changes. */
 const tested = ref<ConnectorTested | null>(null);
-/** The server whose Remove was pressed once, waiting for the second press. */
-const removing = ref<string | null>(null);
+/** Servers waiting out their undo window: off the list, still configured. */
+const held = ref(new Set<string>());
+const shown = computed(() =>
+  held.value.size ? servers.value.filter(v => !held.value.has(v.server.id)) : servers.value,
+);
+const hold = (id: string, on: boolean) => {
+  const next = new Set(held.value);
+  if (on) next.add(id); else next.delete(id);
+  held.value = next;
+};
 
 const open = (view?: ConnectorView) => {
   draft.value = draftFrom(view);
   tested.value = null;
-  removing.value = null;
 };
 
 const close = () => {
@@ -48,13 +58,34 @@ const toggle = async (view: ConnectorView) => {
   await save(flipped);
 };
 
-const confirmRemove = async (view: ConnectorView) => {
-  if (removing.value !== view.server.id) {
-    removing.value = view.server.id;
-    return;
-  }
-  removing.value = null;
-  await remove(view.server.id);
+/**
+ * Remove a server the way everything else is deleted: one press, off the list
+ * at once, and removed — its secrets on this device and the permissions given
+ * to it with it — only when the undo window closes. Nothing leaves before
+ * then, so Undo puts it back whole. No Trash, which the question says when
+ * "Ask before deleting" is on.
+ *
+ * No `onError`: `useSynConnectors` already puts the reason under the list.
+ */
+const removal = useUndoableAction({ onError: () => {} });
+
+const removeServer = async (view: ConnectorView) => {
+  const id = view.server.id;
+  const name = view.server.name;
+  if (!(await confirmDelete({ name, toTrash: false }))) return;
+  if (draft.value?.id === id) close();
+  hold(id, true);
+  await removal.run(
+    t('common.deleted_item', { name }),
+    async () => {
+      try {
+        if (!(await remove(id))) throw new Error(`could not remove ${id}`);
+      } finally {
+        hold(id, false);
+      }
+    },
+    () => hold(id, false),
+  );
 };
 
 // A result for a different address or program is not a result for this one.
@@ -104,9 +135,9 @@ const subtleDanger =
     </div>
     <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed mb-3">{{ t('syn.connector_intro') }}</p>
 
-    <ul v-if="servers.length" class="space-y-2 mb-3">
+    <ul v-if="shown.length" class="space-y-2 mb-3">
       <li
-        v-for="view in servers"
+        v-for="view in shown"
         :key="view.server.id"
         class="p-3 rounded-xl border border-gray-200 dark:border-gray-700/50 space-y-1.5"
       >
@@ -124,7 +155,7 @@ const subtleDanger =
             <button type="button" :class="plainButton" :disabled="busy" @click="open(view)">
               {{ t('syn.connector_edit') }}
             </button>
-            <button type="button" :class="subtleDanger" :disabled="busy" @click="confirmRemove(view)">
+            <button type="button" :class="subtleDanger" :disabled="busy" @click="removeServer(view)">
               {{ t('syn.connector_remove') }}
             </button>
           </span>
@@ -133,9 +164,6 @@ const subtleDanger =
           <span class="w-2 h-2 mt-1.5 rounded-full shrink-0" :class="statusLine(t, view).dot" />
           <span class="text-xs text-gray-500 dark:text-gray-400 break-words min-w-0">{{ statusLine(t, view).text }}</span>
         </div>
-        <p v-if="removing === view.server.id" class="text-xs text-red-600 dark:text-red-400">
-          {{ t('syn.connector_remove_confirm', { name: view.server.name }) }}
-        </p>
       </li>
     </ul>
     <p v-else-if="!draft" class="text-xs text-gray-500 dark:text-gray-400 mb-3">{{ t('syn.connector_none') }}</p>
@@ -272,5 +300,10 @@ const subtleDanger =
     </div>
 
     <p v-if="error" class="mt-2 text-xs text-red-600 dark:text-red-400 break-words">{{ error }}</p>
+
+    <UndoToast :show="removal.show.value" :restart-key="removal.key.value"
+      :message="removal.message.value" :undo-label="t('common.undo')"
+      :seconds="removal.seconds" @undo="removal.undo"
+      @pause="removal.pause" @resume="removal.resume" />
   </section>
 </template>

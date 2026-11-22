@@ -236,13 +236,15 @@ export function useFileStore(vaultPath: () => string) {
     }
   };
 
+  /** Throws when the removal fails, so the undo that called it can put the row back. */
   const deleteCollection = async (id: string) => {
     try {
       await invoke('delete_file_collection', { vaultPath: vaultPath(), id });
-      await fetchCollections();
     } catch (e) {
       logger.error("Failed to delete the collection", e);
+      throw e;
     }
+    await fetchCollections();
   };
 
   /** Put the list back into the state a collection describes. */
@@ -497,15 +499,22 @@ export function useFileStore(vaultPath: () => string) {
     }
   };
 
+  /** Throws when the removal fails, so the undo that called it can put the row back. */
   const removeSource = async (id: string) => {
     try {
       await invoke('remove_file_source', { vaultPath: vaultPath(), sourceId: id });
-      if (activeSourceId.value === id) activeSourceId.value = null;
+    } catch (e) {
+      logger.error("Failed to remove source", e);
+      throw e;
+    }
+    if (activeSourceId.value === id) activeSourceId.value = null;
+    // The source is gone; a reload that fails is not the removal failing.
+    try {
       await fetchSources();
       void watchSourceFolders();
       await fetchFiles();
     } catch (e) {
-      logger.error("Failed to remove source", e);
+      logger.error("Removed the source but could not reload", e);
     }
   };
 

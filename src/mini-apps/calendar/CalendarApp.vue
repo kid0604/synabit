@@ -17,7 +17,7 @@ import EventFormModal from './components/EventFormModal.vue';
 
 // ── Composables ─────────────────────────────────────────────
 import { useCalendarData } from './composables/useCalendarData';
-import { useCalendarHelpers } from './composables/useCalendarHelpers';
+import { useCalendarHelpers, isHeld } from './composables/useCalendarHelpers';
 import { useCalendarNavigation } from './composables/useCalendarNavigation';
 import { useEventForm } from './composables/useEventForm';
 import { useEventRelations } from './composables/useEventRelations';
@@ -190,7 +190,7 @@ const agendaDays = computed(() => {
     const held = heldEventIds.value;
     if (!held.size) return agenda.days.value;
     return agenda.days.value
-        .map(d => ({ ...d, events: d.events.filter(e => !held.has(e.id)) }))
+        .map(d => ({ ...d, events: d.events.filter(e => !isHeld(held, e)) }))
         .filter(d => d.events.length > 0);
 });
 
@@ -264,13 +264,41 @@ const actionUndo = useUndoableAction();
 
 /**
  * Stop following a calendar. Its events were never in the vault, so nothing
- * goes to the Trash; adding the link again brings them back. Asks only with
- * "Ask before deleting" on.
+ * goes to the Trash: the row and its events leave the screen at once, the
+ * subscription is removed when the undo window closes, and Undo is the way
+ * back. Asks only with "Ask before deleting" on.
  */
+const heldSubscriptionIds = ref<Set<string>>(new Set());
+const shownSubscriptions = computed(() =>
+    heldSubscriptionIds.value.size
+        ? subs.subscriptions.value.filter(s => !heldSubscriptionIds.value.has(s.id))
+        : subs.subscriptions.value,
+);
+/** Held on the panel's list, and in `heldEventIds` so its events go too. */
+const holdSubscription = (id: string, on: boolean) => {
+    for (const set of [heldSubscriptionIds, heldEventIds]) {
+        const next = new Set(set.value);
+        if (on) next.add(id); else next.delete(id);
+        set.value = next;
+    }
+};
 const removeSubscription = async (id: string) => {
     const sub = subs.subscriptions.value.find(s => s.id === id);
-    if (!(await confirmDelete({ name: sub?.name, toTrash: false }))) return;
-    await subs.remove(id);
+    if (!sub) return;
+    if (!(await confirmDelete({ name: sub.name, toTrash: false }))) return;
+    holdSubscription(id, true);
+    // `actionUndo`, so the screen still has one undo toast and one behaviour.
+    await actionUndo.run(
+        t('common.deleted_item', { name: sub.name }),
+        async () => {
+            try {
+                await subs.remove(id);
+            } finally {
+                holdSubscription(id, false);
+            }
+        },
+        () => holdSubscription(id, false),
+    );
 };
 const offerUndo = (message: string, takeBack: () => Promise<void>) => {
     void actionUndo.run(message, () => {}, () => {
@@ -480,7 +508,7 @@ const handleGoToMonth = (monthIndex: number) => {
      />
      <SubscriptionsPanel
          :show="showSubscriptions"
-         :subscriptions="subs.subscriptions.value"
+         :subscriptions="shownSubscriptions"
          :busy="subs.busy.value"
          @close="showSubscriptions = false"
          @add="addSubscription"

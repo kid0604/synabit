@@ -19,7 +19,6 @@ import RunInspector from './components/RunInspector.vue';
 import BoardPane from './components/BoardPane.vue';
 import { keepAsBoard, type KeptBoard } from './keepAsBoard';
 import ThreadPanel from './components/ThreadPanel.vue';
-import ConfirmModal from '../../shared/components/ConfirmModal.vue';
 import UndoToast from '../../shared/components/UndoToast.vue';
 import { useUndoableAction } from '../../composables/useUndoableAction';
 import { confirmDelete } from '../../composables/useConfirmDelete';
@@ -598,16 +597,22 @@ const renameConversation = async (id: string, title: string) => {
   }
 };
 
+/**
+ * Throws when the removal fails, so the undo that called it can put the
+ * conversation back and say so. It used to swallow the error, which left the
+ * conversation gone from the list and still on disk.
+ */
 const reallyDeleteConversation = async (id: string) => {
   try {
     await invoke('syn_delete_conversation', { vaultPath: props.vaultPath, conversationId: id });
-    conversations.value = conversations.value.filter(c => c.id !== id);
-    if (activeConversationId.value === id) {
-      selection.value = null;
-      activeMessages.value = [];
-    }
   } catch (e) {
     logger.error('[Syn] Failed to delete conversation', e);
+    throw e;
+  }
+  conversations.value = conversations.value.filter(c => c.id !== id);
+  if (activeConversationId.value === id) {
+    selection.value = null;
+    activeMessages.value = [];
   }
 };
 
@@ -1055,22 +1060,24 @@ const reallyDeleteThread = async (id: string) => {
 };
 
 /**
- * The two deletions are not equally severe, and they do not behave alike.
+ * A conversation and a thread are deleted the same way, the way everything
+ * else in the app is: the row leaves the list at once, the real removal waits
+ * out the undo window, and the app-wide "Ask before deleting" is the only
+ * question in front of it.
  *
- * * A **conversation** is `remove_file` in `Syn/`. No trash, no version
- *   history, nothing to undo — so it always asks, and the copy says *for
- *   good*, and says what survives it (the run transcript, which is the record
- *   of what Syn actually did and is worth knowing is not being destroyed here).
- * * A **thread** is `trash_node_file`, like every other node, so it is an
- *   ordinary delete: it leaves the list at once, goes to the Trash when the
- *   undo window closes, and asks first only with "Ask before deleting" on —
- *   the same as a delete anywhere else in the app.
+ * They differ in where they go. A **thread** is `trash_node_file`, like every
+ * other node, so the Trash is a second way back. A **conversation** is
+ * `remove_file` in `Syn/`, and its runs go with it (`delete_runs_of`), so the
+ * undo is the only way back — which the question says, when it is asked.
+ * Nothing is written inside the window, so the undo is a cancelled timer and
+ * never a race against sync.
  */
-const pendingDelete = ref<{ kind: 'conversation'; id: string; title: string } | null>(null);
-
-// No `onError`: a failure puts the thread back and the shared "Couldn't
-// delete" notice says so.
-const threadUndo = useUndoableAction();
+// One undo for both, so the screen never shows two toasts on top of each
+// other: a second delete commits the first, as everywhere else. No `onError`:
+// a failure puts the row back and the shared "Couldn't delete" notice says so.
+const deleteUndo = useUndoableAction();
+/** The Trash line under the toast, for the deletes that go there. */
+const deleteUndoHint = ref('');
 /** Threads waiting out their undo window: off the list, still on disk. */
 const heldThreadIds = ref(new Set<string>());
 const visibleThreads = computed(() =>
@@ -1082,16 +1089,48 @@ const holdThread = (id: string, held: boolean) => {
   heldThreadIds.value = next;
 };
 
-const askDeleteConversation = (id: string) => {
+/** Conversations waiting out their undo window: off the list, still on disk. */
+const heldConversationIds = ref(new Set<string>());
+const visibleConversations = computed(() =>
+  heldConversationIds.value.size
+    ? conversations.value.filter(c => !heldConversationIds.value.has(c.id))
+    : conversations.value,
+);
+const holdConversation = (id: string, held: boolean) => {
+  const next = new Set(heldConversationIds.value);
+  if (held) next.add(id); else next.delete(id);
+  heldConversationIds.value = next;
+};
+
+const askDeleteConversation = async (id: string) => {
   const conv = conversations.value.find(c => c.id === id);
+  if (!conv) return;
   // The backend names every conversation on creation, so a blank one means a
-  // rename cleared it. Falling back to the default name keeps the dialog from
-  // asking about `""`.
-  pendingDelete.value = {
-    kind: 'conversation',
-    id,
-    title: conv?.title?.trim() || t('syn.new_conversation_title'),
-  };
+  // rename cleared it. Falling back to the default name keeps the question
+  // and the toast from talking about `""`.
+  const title = conv.title?.trim() || t('syn.new_conversation_title');
+  if (!(await confirmDelete({ name: title, toTrash: false }))) return;
+  const wasOpen = activeConversationId.value === id;
+  holdConversation(id, true);
+  if (wasOpen) {
+    selection.value = null;
+    activeMessages.value = [];
+  }
+  deleteUndoHint.value = '';
+  await deleteUndo.run(
+    t('common.deleted_item', { name: title }),
+    async () => {
+      try {
+        await reallyDeleteConversation(id);
+      } finally {
+        holdConversation(id, false);
+      }
+    },
+    () => {
+      holdConversation(id, false);
+      if (wasOpen && !selection.value) void handleSelect({ kind: 'conversation', id });
+    },
+  );
 };
 
 const askDeleteThread = async (id: string) => {
@@ -1101,7 +1140,8 @@ const askDeleteThread = async (id: string) => {
   const wasOpen = selection.value?.kind === 'thread' && selection.value.id === id;
   holdThread(id, true);
   if (wasOpen) selection.value = null;
-  await threadUndo.run(
+  deleteUndoHint.value = t('common.in_trash_hint');
+  await deleteUndo.run(
     t('common.deleted_item', { name: thread.title }),
     async () => {
       try {
@@ -1115,16 +1155,6 @@ const askDeleteThread = async (id: string) => {
       if (wasOpen && !selection.value) selection.value = { kind: 'thread', id };
     },
   );
-};
-
-/** The conversation question, answered yes. */
-const answerDeleteConversation = async () => {
-  const pending = pendingDelete.value;
-  if (!pending) return;
-  // Cleared first: the dialog is answered the moment it is answered, and a
-  // modal that lingers over a slow filesystem invites a second click.
-  pendingDelete.value = null;
-  await reallyDeleteConversation(pending.id);
 };
 
 const handleMoveThread = async (state: ThreadState, waitingFor: string | undefined) => {
@@ -1181,13 +1211,6 @@ onDeactivated(() => { showing = false; });
  */
 const handleKeydown = (e: KeyboardEvent) => {
   if (!showing || e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
-  // The dialog first: Escape dismisses the thing on top, and a question about
-  // deleting something is on top of everything else on this screen.
-  if (pendingDelete.value) {
-    e.preventDefault();
-    pendingDelete.value = null;
-    return;
-  }
   // The inspector closes on Escape itself.
   if (showInspector.value) return;
   if (isStreaming.value) {
@@ -1331,7 +1354,7 @@ defineExpose({ refresh, fetchNotifications, openConversation, openThread, openSy
         ></div>
         <ChatSidebar
             :threads="visibleThreads"
-            :conversations="conversations"
+            :conversations="visibleConversations"
             :selection="selection"
             :unread="unreadNotifications"
             :waiting="runsWaiting"
@@ -1689,23 +1712,10 @@ defineExpose({ refresh, fetchNotifications, openConversation, openThread, openSy
       @use="trySkill"
     />
 
-    <!-- Asked before a conversation is removed: it has no Trash and no undo,
-         so this is a real question, not the "Ask before deleting" one. -->
-    <ConfirmModal
-      :show="!!pendingDelete"
-      :title="t('syn.delete_conversation_title')"
-      :message="t('syn.delete_conversation_body', { title: pendingDelete?.title })"
-      :confirm-text="t('syn.delete')"
-      :cancel-text="t('syn.cancel')"
-      is-destructive
-      @confirm="answerDeleteConversation"
-      @cancel="pendingDelete = null"
-    />
-
-    <UndoToast :show="threadUndo.show.value" :restart-key="threadUndo.key.value"
-      :message="threadUndo.message.value" :undo-label="t('common.undo')"
-      :seconds="threadUndo.seconds" :hint="t('common.in_trash_hint')" @undo="threadUndo.undo"
-      @pause="threadUndo.pause" @resume="threadUndo.resume" />
+    <UndoToast :show="deleteUndo.show.value" :restart-key="deleteUndo.key.value"
+      :message="deleteUndo.message.value" :undo-label="t('common.undo')"
+      :seconds="deleteUndo.seconds" :hint="deleteUndoHint || undefined" @undo="deleteUndo.undo"
+      @pause="deleteUndo.pause" @resume="deleteUndo.resume" />
 
   </div>
 </template>

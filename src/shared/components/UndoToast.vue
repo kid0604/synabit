@@ -9,7 +9,10 @@
  * It renders into the shell's toast stack (`#app-toasts`), so two toasts sit
  * one above the other instead of on top of each other, and on a phone the
  * stack clears the bottom tab bar. Outside the shell — a test, the quick-entry
- * window — it falls back to its own fixed spot.
+ * window — it falls back to its own fixed spot. So does an `elevated` one: the
+ * stack sits below panels and dialogs, so a delete made inside a panel that
+ * covers the screen (the run inspector) needs its toast on top of that panel,
+ * or the way back is drawn under the backdrop and cannot be reached.
  *
  * It names what went and, when it went to the trash, says so (`hint`): the
  * toast is the quick way back and the trash the sure one, and people who
@@ -19,10 +22,10 @@
  * (WCAG 2.2.1): the caller's `useUndoableAction` does the waiting, so this
  * only says when to hold it, and holds the bar with it.
  */
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Trash2, Undo2 } from 'lucide-vue-next';
 
-defineProps<{
+const props = defineProps<{
   /** Whether anything is waiting. `key` restarts the bar between deletions. */
   show: boolean;
   /** Restarts the countdown when one deletion follows another with no gap. */
@@ -34,6 +37,8 @@ defineProps<{
   seconds: number;
   /** A second, quieter line — usually `common.in_trash_hint`. */
   hint?: string;
+  /** Above panels and dialogs, for a delete made inside one. */
+  elevated?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -42,8 +47,9 @@ const emit = defineEmits<{
   (e: 'resume'): void;
 }>();
 
-const inStack = typeof document !== 'undefined' && !!document.getElementById('app-toasts');
-const target = inStack ? '#app-toasts' : 'body';
+const hasStack = typeof document !== 'undefined' && !!document.getElementById('app-toasts');
+const inStack = computed(() => hasStack && !props.elevated);
+const target = computed(() => (inStack.value ? '#app-toasts' : 'body'));
 const paused = ref(false);
 
 function hold(on: boolean) {
@@ -66,7 +72,7 @@ function hold(on: boolean) {
         v-if="show"
         :key="restartKey || message"
         class="undo-toast"
-        :class="inStack ? 'in-stack' : 'standalone'"
+        :class="inStack ? 'in-stack' : elevated ? 'standalone elevated' : 'standalone'"
         role="status"
         @mouseenter="hold(true)"
         @mouseleave="hold(false)"
@@ -108,6 +114,10 @@ function hold(on: boolean) {
 
 .undo-toast.standalone {
   @apply fixed bottom-5 left-1/2 -translate-x-1/2 z-[300] min-w-[300px];
+}
+
+.undo-toast.standalone.elevated {
+  @apply z-[1000];
 }
 
 :is(.dark) .undo-toast {

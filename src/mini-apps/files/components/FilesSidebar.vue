@@ -2,17 +2,29 @@
 import { FolderOpen, FolderSync, X, Plus, Trash2, HardDrive, Camera, Bookmark,
   ImageIcon, Video, Music, Code, FileType, Copy, FilePlus2 } from 'lucide-vue-next';
 import type { useFileStore } from '../composables/useFileStore';
-import { confirmDelete } from '../../../composables/useConfirmDelete';
+import { computed } from 'vue';
 
 const props = defineProps<{
   store: ReturnType<typeof useFileStore>;
   isOpen: boolean;
+  /** Folders and collections waiting out an undo window: off the list, not yet removed. */
+  held?: Set<string>;
 }>();
 const emit = defineEmits<{
   (e: 'update:isOpen', v: boolean): void;
   (e: 'showDuplicates'): void;
   (e: 'saveCollection'): void;
+  /** The removal itself, with its undo, is FilesApp's: this sidebar comes and goes with the mode. */
+  (e: 'removeSource', source: { id: string; name: string }): void;
+  (e: 'deleteCollection', saved: { id: string; name: string }): void;
 }>();
+
+const shownSources = computed(() =>
+  props.held?.size ? props.store.sources.value.filter(s => !props.held!.has(s.id)) : props.store.sources.value,
+);
+const shownCollections = computed(() =>
+  props.held?.size ? props.store.collections.value.filter(c => !props.held!.has(c.id)) : props.store.collections.value,
+);
 
 const categories = ['Images', 'Documents', 'Videos', 'Audio', 'Code', 'Archives'] as const;
 const catIcon = (t: string) => {
@@ -23,11 +35,6 @@ const catIcon = (t: string) => {
   return FileType;
 };
 
-/** A saved collection is only a filter: it is not trashed, and it asks only with "Ask before deleting" on. */
-async function deleteCollection(saved: { id: string; name: string }) {
-  if (!(await confirmDelete({ name: saved.name, toTrash: false }))) return;
-  await props.store.deleteCollection(saved.id);
-}
 </script>
 
 <template>
@@ -78,13 +85,13 @@ async function deleteCollection(saved: { id: string; name: string }) {
             :class="!store.activeSourceId.value && !store.activeType.value ? 'bg-accent/10 text-accent dark:text-accent-dark' : 'hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-gray-400'">
             <HardDrive class="w-4 h-4" /> {{ $t('file.all_files') }}
           </button>
-          <div v-for="source in store.sources.value" :key="source.id" class="group relative">
+          <div v-for="source in shownSources" :key="source.id" class="group relative">
             <button @click="store.activeSourceId.value = source.id; store.activeType.value = null; store.activeTag.value = null"
               class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer"
               :class="store.activeSourceId.value === source.id ? 'bg-accent/10 text-accent dark:text-accent-dark' : 'hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-gray-400'">
               <FolderOpen class="w-4 h-4" /> <span class="truncate">{{ source.name }}</span>
             </button>
-            <button @click="store.removeSource(source.id)" class="absolute right-2 top-1/2 -translate-y-1/2 md:opacity-0 opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 p-1.5 hover:bg-red-100 dark:hover:bg-red-500/20 text-red-500 rounded-md transition-all cursor-pointer" :aria-label="$t('file.remove_source')">
+            <button @click="emit('removeSource', source)" class="absolute right-2 top-1/2 -translate-y-1/2 md:opacity-0 opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 p-1.5 hover:bg-red-100 dark:hover:bg-red-500/20 text-red-500 rounded-md transition-all cursor-pointer" :aria-label="$t('file.remove_source')">
               <Trash2 class="w-3.5 h-3.5" />
             </button>
           </div>
@@ -126,14 +133,14 @@ async function deleteCollection(saved: { id: string; name: string }) {
             <Bookmark class="w-4 h-4" />
           </button>
         </div>
-        <p v-if="store.collections.value.length === 0" class="px-3 text-xs text-gray-500 dark:text-gray-400">{{ $t('file.save_collection') }}</p>
+        <p v-if="shownCollections.length === 0" class="px-3 text-xs text-gray-500 dark:text-gray-400">{{ $t('file.save_collection') }}</p>
         <div v-else class="space-y-1">
-          <div v-for="saved in store.collections.value" :key="saved.id" class="group relative">
+          <div v-for="saved in shownCollections" :key="saved.id" class="group relative">
             <button @click="store.applyCollection(saved)"
               class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer text-left hover:bg-gray-100 dark:hover:bg-white/5 text-gray-600 dark:text-gray-400">
               <Bookmark class="w-4 h-4 flex-shrink-0" /> <span class="truncate pr-6">{{ saved.name }}</span>
             </button>
-            <button @click.stop="deleteCollection(saved)"
+            <button @click.stop="emit('deleteCollection', saved)"
               class="absolute right-2 top-1/2 -translate-y-1/2 md:opacity-0 opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100 p-1.5 hover:bg-red-100 dark:hover:bg-red-500/20 text-red-500 rounded-md transition-all cursor-pointer"
               :title="$t('file.delete_collection')">
               <Trash2 class="w-3.5 h-3.5" />

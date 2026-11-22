@@ -16,11 +16,13 @@ const title = computed(() => {
   return q.name ? t('common.delete_question', { name: q.name }) : t('common.delete_question_generic');
 });
 
-const body = computed(() =>
-  pendingDeleteQuestion.value?.toTrash === false
+const body = computed(() => {
+  const q = pendingDeleteQuestion.value;
+  if (q?.body) return q.body;
+  return q?.toTrash === false
     ? t('common.delete_question_body_no_trash')
-    : t('common.delete_question_body'),
-);
+    : t('common.delete_question_body');
+});
 </script>
 
 <template>

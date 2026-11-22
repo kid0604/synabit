@@ -22,6 +22,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { logger } from '../../../utils/logger';
 import { useSynRuns } from '../composables/useSynRuns';
 import { confirmDelete } from '../../../composables/useConfirmDelete';
+import { useUndoableAction } from '../../../composables/useUndoableAction';
+import UndoToast from '../../../shared/components/UndoToast.vue';
 import { useSynMemory, isStale, orderMemories } from '../composables/useSynMemory';
 import { useSynSkills, mayBeEnabled } from '../composables/useSynSkills';
 import { useSynAudit, hasLapsed } from '../composables/useSynAudit';
@@ -69,12 +71,44 @@ const {
 } = useSynRuns(() => props.vaultPath);
 
 /**
- * A run's transcript is removed outright — no Trash — so the question, when
- * "Ask before deleting" is on, says Undo is not coming either.
+ * A run's transcript is removed outright — no Trash — so it leaves the list at
+ * once and is removed only when the undo window closes, which is its one way
+ * back. The question, with "Ask before deleting" on, says so.
+ *
+ * No `onError`: `useSynRuns` already puts the reason on the panel's error line.
  */
+const runUndo = useUndoableAction({ onError: () => {} });
+/** Runs waiting out their undo window: off the list, still on disk. */
+const heldRunIds = ref(new Set<string>());
+const visibleRuns = computed(() =>
+  heldRunIds.value.size ? runs.value.filter(r => !heldRunIds.value.has(r.id)) : runs.value,
+);
+const holdRun = (id: string, held: boolean) => {
+  const next = new Set(heldRunIds.value);
+  if (held) next.add(id); else next.delete(id);
+  heldRunIds.value = next;
+};
+
 const deleteRun = async (run: Run) => {
-  if (!(await confirmDelete({ name: run.goal, toTrash: false }))) return;
-  await reallyDeleteRun(run.id);
+  const name = run.goal;
+  if (!(await confirmDelete({ name, toTrash: false }))) return;
+  const wasOpen = selected.value?.id === run.id;
+  holdRun(run.id, true);
+  if (wasOpen) selected.value = null;
+  await runUndo.run(
+    t('common.deleted_item', { name }),
+    async () => {
+      try {
+        await reallyDeleteRun(run.id);
+      } finally {
+        holdRun(run.id, false);
+      }
+    },
+    () => {
+      holdRun(run.id, false);
+      if (wasOpen && !selected.value) void openRun(run.id);
+    },
+  );
 };
 
 type Tab = 'runs' | 'prompt' | 'tools' | 'memory' | 'skills' | 'permissions' | 'numbers';
@@ -571,11 +605,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
       <div v-if="tab === 'runs'" class="flex-1 flex min-h-0">
         <!-- The list -->
         <div class="w-[280px] shrink-0 border-r border-gray-100 dark:border-gray-800/60 overflow-y-auto">
-          <p v-if="!runs.length && !isLoading" class="p-6 text-sm text-gray-500 dark:text-gray-400">
+          <p v-if="!visibleRuns.length && !isLoading" class="p-6 text-sm text-gray-500 dark:text-gray-400">
             {{ t('syn.runs_empty') }}
           </p>
           <button
-            v-for="run in runs"
+            v-for="run in visibleRuns"
             :key="run.id"
             class="w-full text-left px-4 py-3 border-b border-gray-50 dark:border-gray-800/40
                    hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
@@ -1460,4 +1494,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
       </div>
     </div>
   </Teleport>
+
+  <!-- Elevated: the inspector covers the screen above the toast stack. -->
+  <UndoToast :show="runUndo.show.value" :restart-key="runUndo.key.value"
+    :message="runUndo.message.value" :undo-label="t('common.undo')"
+    :seconds="runUndo.seconds" :elevated="!embedded" @undo="runUndo.undo"
+    @pause="runUndo.pause" @resume="runUndo.resume" />
 </template>

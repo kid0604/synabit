@@ -315,25 +315,26 @@ describe('saying how heavy a turn is', () => {
 });
 
 /**
- * Nothing disappears from this screen without a question first.
+ * Nothing disappears from this screen except the way it disappears anywhere
+ * else in the app.
  *
  * Both delete buttons live inside a row, appear on hover, and sit a few pixels
  * from the row itself — so the click that removes a month of conversation looks
- * exactly like the click that opens it. Neither asked anything, and the i18n
- * file still carried a `delete_conversation_title` key that nothing rendered,
- * which is what a lost confirmation looks like six months later.
+ * exactly like the click that opens it. Neither used to ask anything. Then the
+ * conversation got a dialog of its own that the thread beside it did not, which
+ * made one screen behave two ways. Now both go through the app-wide "Ask before
+ * deleting" (`confirmDelete`), leave the list at once, and are removed only
+ * when the undo window closes: the undo is what makes the click safe.
  *
- * These check the gate rather than the styling: that the emit lands on a
- * question, that the question names the object, and that the two answers to
- * *where does it go* are both told to the person deciding — because a warning
- * that overstates the damage is how people learn to click through warnings.
+ * These check the gate rather than the styling, and that the two answers to
+ * *where does it go* are told to the person deciding — because a warning that
+ * overstates the damage is how people learn to click through warnings.
  */
 describe('asking before removing', () => {
   it('sends both delete buttons through a gate, not straight to the deletion', () => {
     expect(app, 'threads').toContain('@delete-thread="askDeleteThread"');
     expect(app, 'conversations').toContain('@delete-conversation="askDeleteConversation"');
-    expect(app, 'and the conversation dialog is on screen').toContain('<ConfirmModal');
-    expect(app).toContain('is-destructive');
+    expect(app, 'no dialog of its own').not.toContain('<ConfirmModal');
   });
 
   /**
@@ -342,57 +343,41 @@ describe('asking before removing', () => {
    * straight to one of them is visible in the diff rather than silent.
    */
   it('keeps the removal itself behind the answer', () => {
-    expect(app).toContain('const answerDeleteConversation');
     expect(app).toContain('reallyDeleteConversation');
     expect(app).toContain('reallyDeleteThread');
     expect(app, 'nothing calls the removal from the template').not.toContain(
       '@delete-thread="reallyDeleteThread"'
     );
+    expect(app).not.toContain('@delete-conversation="reallyDeleteConversation"');
   });
 
-  /**
-   * A thread goes to the Trash, so it is an ordinary delete: the shared
-   * "Ask before deleting" question (off by default), then an undo toast that
-   * says it is in the Trash. A conversation has no Trash and keeps its own.
-   */
   it('treats a thread delete like every other delete in the app', () => {
     const ask = app.split('const askDeleteThread')[1]?.split('\n};')[0] ?? '';
     expect(ask).toContain('confirmDelete({ name: thread.title })');
     expect(ask.indexOf('confirmDelete(')).toBeLessThan(ask.indexOf('holdThread(id, true)'));
-    expect(ask).toContain('threadUndo.run(');
-    expect(app).toContain(':hint="t(\'common.in_trash_hint\')"');
-    expect(app, 'the conversation question stays').toContain('@confirm="answerDeleteConversation"');
-  });
-
-  /** Escape answers "no", like it does for every other dialog. */
-  it('lets Escape dismiss the question before it stops a stream', () => {
-    const handler = app.split('const handleKeydown')[1]?.split('\n};')[0] ?? '';
-    expect(handler).toContain('if (pendingDelete.value)');
-    expect(handler.indexOf('if (pendingDelete.value)')).toBeLessThan(
-      handler.indexOf('stopGeneration()'),
-    );
+    expect(ask, 'and says it is in the Trash').toContain("t('common.in_trash_hint')");
+    expect(ask).toContain('deleteUndo.run(');
   });
 
   /**
-   * The two deletions are not equally severe and the copy says so. A
-   * conversation is `remove_file` — no trash, no history. A thread is
-   * `trash_node_file`, like every other node in the vault.
+   * A conversation has no Trash, so the undo is its only way back: it is held
+   * off the list and nothing is removed until the window closes. The question,
+   * when "Ask before deleting" is on, says there is no Trash (`toTrash: false`).
    */
-  it('tells the truth about where each one goes, in both languages', () => {
-    for (const [name, locale] of [['en', en], ['vi', vi]] as const) {
-      expect(locale.syn, name).toHaveProperty('delete_thread_title');
-      expect(locale.syn, name).toHaveProperty('delete_thread_body');
-      expect(locale.syn, name).toHaveProperty('delete_conversation_title');
-      expect(locale.syn, name).toHaveProperty('delete_conversation_body');
-      // Both name the thing being removed, so the dialog is never about
-      // "this item".
-      expect(locale.syn.delete_thread_body, name).toContain('{title}');
-      expect(locale.syn.delete_conversation_body, name).toContain('{title}');
-    }
-    expect(en.syn.delete_thread_body, 'a thread is recoverable').toContain('Trash');
-    expect(vi.syn.delete_thread_body, 'a thread is recoverable').toContain('Thùng rác');
-    expect(en.syn.delete_conversation_body, 'a conversation is not').toContain('for good');
-    expect(vi.syn.delete_conversation_body, 'a conversation is not').toContain('xoá hẳn');
+  it('treats a conversation delete the same way, with the undo as its way back', () => {
+    const ask = app.split('const askDeleteConversation')[1]?.split('\n};')[0] ?? '';
+    expect(ask).toContain('confirmDelete({ name: title, toTrash: false })');
+    expect(ask.indexOf('confirmDelete(')).toBeLessThan(ask.indexOf('holdConversation(id, true)'));
+    expect(ask, 'and does not claim the Trash').toContain("deleteUndoHint.value = ''");
+    expect(ask).toContain('deleteUndo.run(');
+    expect(ask, 'removed only when the window closes').toContain('reallyDeleteConversation(id)');
+    expect(app, 'the list hides what is waiting').toContain(':conversations="visibleConversations"');
+  });
+
+  /** A failure must put the conversation back, so the removal throws. */
+  it('lets a failed removal reach the undo', () => {
+    const really = app.split('const reallyDeleteConversation')[1]?.split('\n};')[0] ?? '';
+    expect(really).toContain('throw e;');
   });
 });
 

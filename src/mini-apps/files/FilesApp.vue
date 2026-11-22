@@ -114,6 +114,7 @@ store.setBeforeReload(() => undo.commit());
 
 const handleDeleteFile = async (file: FileMetadata) => {
   if (!(await confirmDelete({ name: file.filename }))) return;
+  undoHint.value = t('common.in_trash_hint');
   const inDuplicates = mode.value === 'duplicates';
   if (selectedFile.value?.id === file.id) selectedFile.value = null;
   store.hideFile(file);
@@ -135,6 +136,61 @@ const handleDeleteFile = async (file: FileMetadata) => {
     () => {
       store.unhideFile(file);
     },
+  );
+};
+
+/** The quieter line under the toast: where the thing went, if anywhere. */
+const undoHint = ref('');
+
+/**
+ * A folder taken out of Files, or a saved collection, through the same undo
+ * as a file: off the sidebar at once, removed when the window closes. Neither
+ * goes to the Trash — a collection is only a filter, and a folder's files stay
+ * on disk, which the toast and the question say rather than "deleted".
+ */
+const heldSidebarIds = ref(new Set<string>());
+const holdSidebarRow = (id: string, on: boolean) => {
+  const next = new Set(heldSidebarIds.value);
+  if (on) next.add(id); else next.delete(id);
+  heldSidebarIds.value = next;
+};
+
+const handleRemoveSource = async (source: { id: string; name: string }) => {
+  if (!(await confirmDelete({ name: source.name, toTrash: false, body: t('file.remove_source_body') }))) return;
+  const wasActive = store.activeSourceId.value === source.id;
+  if (wasActive) store.activeSourceId.value = null;
+  holdSidebarRow(source.id, true);
+  undoHint.value = t('file.source_removed_hint');
+  void undo.run(
+    t('file.source_removed', { name: source.name }),
+    async () => {
+      try {
+        await store.removeSource(source.id);
+      } finally {
+        holdSidebarRow(source.id, false);
+      }
+    },
+    () => {
+      holdSidebarRow(source.id, false);
+      if (wasActive && store.activeSourceId.value === null) store.activeSourceId.value = source.id;
+    },
+  );
+};
+
+const handleDeleteCollection = async (saved: { id: string; name: string }) => {
+  if (!(await confirmDelete({ name: saved.name, toTrash: false }))) return;
+  holdSidebarRow(saved.id, true);
+  undoHint.value = '';
+  void undo.run(
+    t('common.deleted_item', { name: saved.name }),
+    async () => {
+      try {
+        await store.deleteCollection(saved.id);
+      } finally {
+        holdSidebarRow(saved.id, false);
+      }
+    },
+    () => holdSidebarRow(saved.id, false),
   );
 };
 
@@ -713,7 +769,8 @@ onUnmounted(() => {
     <div v-if="isSidebarOpen" @click="isSidebarOpen = false" class="md:hidden absolute inset-0 bg-black/20 dark:bg-black/40 z-30" />
 
     <!-- Sidebar (browse + duplicates modes) -->
-    <FilesSidebar v-if="mode === 'browse' || mode === 'duplicates'" :store="store" :isOpen="isSidebarOpen" @update:isOpen="isSidebarOpen = $event" @showDuplicates="showDuplicates" @saveCollection="startSavingCollection" />
+    <FilesSidebar v-if="mode === 'browse' || mode === 'duplicates'" :store="store" :isOpen="isSidebarOpen" @update:isOpen="isSidebarOpen = $event" @showDuplicates="showDuplicates" @saveCollection="startSavingCollection"
+      :held="heldSidebarIds" @removeSource="handleRemoveSource" @deleteCollection="handleDeleteCollection" />
 
     <!-- Naming a collection -->
     <div v-if="isSavingCollection" class="absolute inset-0 z-[65] bg-black/30 flex items-start justify-center pt-32" @click="isSavingCollection = false">
@@ -1016,7 +1073,7 @@ onUnmounted(() => {
 
     <UndoToast :show="undo.show.value" :restart-key="undo.key.value"
       :message="undo.message.value" :undo-label="$t('common.undo')"
-      :seconds="undo.seconds" :hint="$t('common.in_trash_hint')" @undo="undo.undo"
+      :seconds="undo.seconds" :hint="undoHint || undefined" @undo="undo.undo"
       @pause="undo.pause" @resume="undo.resume" />
   </div>
 </template>
