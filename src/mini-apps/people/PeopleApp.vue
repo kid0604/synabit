@@ -19,6 +19,7 @@ import AppHeader from '../../shared/components/AppHeader.vue';
 import UndoToast from '../../shared/components/UndoToast.vue';
 import { useUndoableAction } from '../../composables/useUndoableAction';
 import { confirmDelete } from '../../composables/useConfirmDelete';
+import { offerTrashUndo } from '../../composables/useTrashUndo';
 import { showAppNotice } from '../../composables/useAppNotice';
 import RemindersWidget from './RemindersWidget.vue';
 import LinkPersonModal from './LinkPersonModal.vue';
@@ -416,9 +417,10 @@ const deleteSegment = async (id: string) => {
     const name = segments.value.find(s => s.id === id)?.name;
     if (!(await confirmDelete({ name }))) return;
     try {
-        await ns.trashNode({ relPath: id });
+        const trashedTo = await ns.trashNode({ relPath: id });
         if (activeSegmentId.value === id) activeSegmentId.value = null;
         await fetchSegments();
+        offerTrashUndo({ vaultPath: props.vaultPath, name: name ?? '', trashedTo, onRestored: fetchSegments });
     } catch (e) {
         logger.error('Failed to delete the segment', e);
     }

@@ -130,14 +130,17 @@ export function useThingsViews() {
     }
   };
 
-  const remove = async (view: SavedView) => {
+  /** Where the view landed in the trash, for an Undo; null if it did not go. */
+  const remove = async (view: SavedView): Promise<string | null> => {
     try {
       // Trash rather than unlink. A view is somebody's arrangement of their
       // own vault, and the gesture that loses it is a mis-aimed click.
-      await ns.trashNode({ relPath: view.id });
+      const trashedTo = await ns.trashNode({ relPath: view.id });
       views.value = views.value.filter(v => v.id !== view.id);
+      return trashedTo;
     } catch (e) {
       logger.error('[Things] Could not delete the view', e);
+      return null;
     }
   };
 

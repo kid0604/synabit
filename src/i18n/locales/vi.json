@@ -16,6 +16,7 @@
     "delete_question_body": "Mục sẽ vào Thùng rác và bạn có thể khôi phục trong 30 ngày.",
     "delete_question_body_no_trash": "Sau khi xoá, bạn vẫn hoàn tác được trong vài giây.",
     "in_trash_hint": "Vẫn còn trong Thùng rác 30 ngày",
+    "undo_restore_failed": "Không đưa lại được. Nó vẫn nằm trong Thùng rác.",
     "delete_question_count": "Xoá {count} mục?"
   },
   "settings": {
@@ -4408,7 +4409,9 @@
     "tags_rename": "Đổi tên",
     "tags_delete": "Xoá thẻ",
     "tags_delete_title": "Xoá thẻ #{tag}?",
-    "tags_delete_message": "Thẻ này sẽ bị gỡ khỏi mọi tệp. Không thể hoàn tác.",
+    "tags_delete_message": "Thẻ #{tag} sẽ bị gỡ khỏi mọi tệp đang gắn nó. Không thể hoàn tác. | Thẻ #{tag} sẽ bị gỡ khỏi {count} tệp đang gắn nó. Không thể hoàn tác. | Thẻ #{tag} sẽ bị gỡ khỏi cả {count} tệp đang gắn nó. Không thể hoàn tác.",
+    "tags_delete_failed": "Không gỡ được #{tag} khỏi mọi tệp. {reason}",
+    "tags_rename_failed": "Không đổi tên được #{tag} ở mọi tệp. {reason}",
     "welcome_title": "Chưa có gì ở đây",
     "welcome_body": "Ghi chú, công việc và sự kiện của bạn sẽ hiện ở đây, liên kết với nhau.",
     "welcome_write_note": "Viết ghi chú",
@@ -5185,6 +5188,7 @@
     "menu_title": "Nguồn tin",
     "add_failed": "Không thêm được nguồn tin này",
     "source_removed": "Đã xoá “{name}”",
+    "highlight_removed": "Đã bỏ đoạn tô sáng",
     "resize_sidebar": "Đổi độ rộng danh sách nguồn tin",
     "resize_article_list": "Đổi độ rộng danh sách bài viết",
     "remove_failed": "Không gỡ được nguồn tin nên nó đã trở lại danh sách. Hãy thử lại.",

@@ -60,6 +60,7 @@ import type { NoteItem } from '../note/helpers';
 import { useThingsRowActions, UNDO_WINDOW_SECONDS } from './composables/useThingsRowActions';
 import { confirmDelete } from '../../composables/useConfirmDelete';
 import { useUndoableAction } from '../../composables/useUndoableAction';
+import { offerTrashUndo } from '../../composables/useTrashUndo';
 import { useThingsLock } from './composables/useThingsLock';
 import { routeForNodeType, nameForNodeType } from '../../shared/nodeRoutes';
 import { appName } from '../../shared/appRegistry';
@@ -998,10 +999,11 @@ const mergeCandidates = computed(() => {
   return [...keys].filter(k => !isAppOwned(activeType.value!, k) && !GOVERNED.has(k));
 });
 
-/** A saved view to the trash; the Trash is the way back. */
+/** A saved view to the trash; Undo, then the Trash, is the way back. */
 const askRemoveView = async (view: SavedView) => {
   if (!(await confirmDelete({ name: view.name }))) return;
-  await saved.remove(view);
+  const trashedTo = await saved.remove(view);
+  if (trashedTo) offerTrashUndo({ vaultPath: props.vaultPath, name: view.name, trashedTo, onRestored: saved.load });
 };
 
 /** The key somebody proposed merging away, waiting on a target. */

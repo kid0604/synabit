@@ -3,6 +3,9 @@ import { ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft, Rss, Highlighter, Trash2 } from 'lucide-vue-next';
 import { logger } from '../../../utils/logger';
+import { confirmDelete } from '../../../composables/useConfirmDelete';
+import { useUndoableAction } from '../../../composables/useUndoableAction';
+import UndoToast from '../../../shared/components/UndoToast.vue';
 import ReaderToolbar from './ReaderToolbar.vue';
 import { useArticleService } from '../composables/useArticleService';
 import { useImageCache } from '../composables/useImageCache';
@@ -139,38 +142,52 @@ const saveHighlight = async () => {
   }
 };
 
-/** Clicking a mark takes it away again. */
-const removeHighlightAt = async (target: HTMLElement) => {
-  const id = target.dataset.highlightId;
-  if (!id) return;
-  try {
-    await feedService.removeHighlight(id);
-    highlights.value = highlights.value.filter(h => h.id !== id);
+/**
+ * Take a highlight away — by clicking its mark, or from the list below — the
+ * way a delete goes everywhere else: off the page at once, removed when the
+ * undo window closes, and only "Ask before deleting" in front of it. It used
+ * to go on the click itself, with nothing to bring it back, from a mark that
+ * looks like text a reader clicks to select. Not the Trash: a highlight is a
+ * row in the feed store, so Undo is the way back.
+ */
+const highlightUndo = useUndoableAction();
+
+const removeHighlightById = async (id: string) => {
+  const at = highlights.value.findIndex(h => h.id === id);
+  if (at === -1) return;
+  const gone = highlights.value[at];
+  const text = gone.text.trim();
+  const name = text.length > 60 ? `${text.slice(0, 60)}…` : text;
+  if (!(await confirmDelete({ name: name || undefined, toTrash: false }))) return;
+  const articleId = props.article?.id;
+
+  highlights.value = highlights.value.filter(h => h.id !== id);
+  const mark = contentRef.value ? findMark(contentRef.value, id) : null;
+  if (mark) {
     // Unwrap in place rather than re-rendering the whole article, then heal
     // the seam: an unwrapped mark leaves the sentence split across sibling
     // text nodes, and a passage spanning that seam would stop being findable.
-    const parent = target.parentNode;
-    target.replaceWith(...Array.from(target.childNodes));
+    const parent = mark.parentNode;
+    mark.replaceWith(...Array.from(mark.childNodes));
     parent?.normalize();
-  } catch (e) {
-    logger.error('Failed to remove highlight', e);
   }
+
+  await highlightUndo.run(
+    name ? t('common.deleted_item', { name }) : t('feeds.highlight_removed'),
+    () => feedService.removeHighlight(id),
+    () => {
+      if (props.article?.id !== articleId || highlights.value.some(h => h.id === id)) return;
+      const next = [...highlights.value];
+      next.splice(Math.min(at, next.length), 0, gone);
+      highlights.value = next;
+      paintHighlights();
+    },
+  );
 };
 
-/** Removing from the list below, where there is no mark to click. */
-const removeHighlightById = async (id: string) => {
-  try {
-    await feedService.removeHighlight(id);
-    highlights.value = highlights.value.filter(h => h.id !== id);
-    const mark = contentRef.value ? findMark(contentRef.value, id) : null;
-    if (mark) {
-      const parent = mark.parentNode;
-      mark.replaceWith(...Array.from(mark.childNodes));
-      parent?.normalize();
-    }
-  } catch (e) {
-    logger.error('Failed to remove highlight', e);
-  }
+const removeHighlightAt = (target: HTMLElement) => {
+  const id = target.dataset.highlightId;
+  if (id) void removeHighlightById(id);
 };
 
 const sendHighlightsToNote = () => {
@@ -477,6 +494,11 @@ const fetchFullText = () => extractArticle(true);
         </button>
       </Teleport>
     </template>
+
+    <UndoToast :show="highlightUndo.show.value" :restart-key="highlightUndo.key.value"
+      :message="highlightUndo.message.value" :undo-label="t('common.undo')"
+      :seconds="highlightUndo.seconds" @undo="highlightUndo.undo"
+      @pause="highlightUndo.pause" @resume="highlightUndo.resume" />
   </div>
 </template>
 

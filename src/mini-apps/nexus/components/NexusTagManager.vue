@@ -5,6 +5,8 @@ import { Search, Edit3, Trash2, Tag as TagIcon, ArrowLeft, LayoutGrid, Cloud } f
 
 import { useI18n } from 'vue-i18n';
 import ConfirmModal from '../../../shared/components/ConfirmModal.vue';
+import { showAppNotice } from '../../../composables/useAppNotice';
+import { errorText } from '../../../shared/errorText';
 
 const { t } = useI18n();
 
@@ -151,14 +153,25 @@ const saveEdit = async (oldName: string) => {
         
         await loadTags();
     } catch (e) {
+        // `rename_tag` names the file it could not write; say so, and show
+        // the tags as they now are — some files may already carry the new one.
         console.error(e);
+        showAppNotice(t('nexus.tags_rename_failed', { tag: oldName, reason: errorText(e) }), 'error');
+        await loadTags();
     } finally {
         editingTag.value = null;
     }
 };
 
-/** The tag waiting on the delete question, or null when none is asked. */
+/**
+ * Deleting a tag is not deleting one thing: it rewrites every file that
+ * carries it, and nothing keeps the old tags to put back. So unlike an
+ * ordinary delete it always asks, and the question says how many files it
+ * touches — the count is the consequence, and a dialog is the one place
+ * somebody is certain to read it.
+ */
 const pendingDelete = ref<string | null>(null);
+const pendingCount = computed(() => tags.value.find(x => x.name === pendingDelete.value)?.count ?? 0);
 
 const deleteTag = (tag: string) => {
     pendingDelete.value = tag;
@@ -175,11 +188,14 @@ const confirmDelete = async () => {
             vaultPath: props.vaultPath,
             tag: tag
         });
-        
-        await loadTags();
     } catch (e) {
+        // It used to be logged and nothing else, with the spinner left
+        // running. `delete_tag` names the file it could not write, and the
+        // files before it are already done, so say so and show where it got.
         console.error(e);
+        showAppNotice(t('nexus.tags_delete_failed', { tag, reason: errorText(e) }), 'error');
     }
+    await loadTags();
 };
 
 onMounted(() => {
@@ -315,7 +331,7 @@ onMounted(() => {
       <ConfirmModal
           :show="pendingDelete !== null"
           :title="t('nexus.tags_delete_title', { tag: pendingDelete ?? '' })"
-          :message="t('nexus.tags_delete_message')"
+          :message="t('nexus.tags_delete_message', { tag: pendingDelete ?? '', count: pendingCount }, pendingCount)"
           :confirm-text="t('nexus.tags_delete')"
           :cancel-text="t('nexus.tags_cancel')"
           is-destructive

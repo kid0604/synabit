@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, ChevronRight, MessageSquarePlus } from 'lucide-vue-next';
 import { useSynDeclared } from '../composables/useSynDeclared';
@@ -7,6 +7,8 @@ import { choicesFrom, hostOf, inputsOf, sends, type DeclaredView } from '../decl
 import { askSynWith } from '../../../shared/syn/selectionAsk';
 import ConnectCard from './ConnectCard.vue';
 import { confirmDelete } from '../../../composables/useConfirmDelete';
+import { useUndoableAction } from '../../../composables/useUndoableAction';
+import UndoToast from '../../../shared/components/UndoToast.vue';
 import SynConnectorSettings from './SynConnectorSettings.vue';
 
 /**
@@ -81,12 +83,42 @@ const kept = (v: DeclaredView) => {
 const changingKey = ref<string | null>(null);
 const hasKey = (v: DeclaredView) => !!v.manifest && inputsOf(v.manifest).some((i) => i.kind === 'secret');
 
-/** Stop using it: approval, key and declaration go — the last to the trash. */
+/**
+ * Stop using it: approval, key and declaration go — the last to the trash.
+ * Held through the undo window first, like any delete: off the list at once,
+ * and nothing removed until it closes, so Undo is the whole connection back,
+ * key and all, which a restore from the Trash would not be.
+ *
+ * No `onError`: `useSynDeclared` already puts the reason on screen.
+ */
+const stopping = useUndoableAction({ onError: () => {} });
+const held = ref(new Set<string>());
+const shown = computed(() => (held.value.size ? declared.value.filter((v) => !held.value.has(idOf(v))) : declared.value));
+const hold = (id: string, on: boolean) => {
+  const next = new Set(held.value);
+  if (on) next.add(id); else next.delete(id);
+  held.value = next;
+};
+
 const stop = async (v: DeclaredView) => {
-  if (!v.manifest) return;
-  if (!(await confirmDelete({ name: name(v), toTrash: true }))) return;
-  await remove(v.manifest.id);
+  const manifest = v.manifest;
+  if (!manifest) return;
+  const label = name(v);
+  if (!(await confirmDelete({ name: label, toTrash: true }))) return;
+  const id = idOf(v);
   opened.value = null;
+  hold(id, true);
+  await stopping.run(
+    t('common.deleted_item', { name: label }),
+    async () => {
+      try {
+        if (!(await remove(manifest.id))) throw new Error(`could not remove ${manifest.id}`);
+      } finally {
+        hold(id, false);
+      }
+    },
+    () => hold(id, false),
+  );
 };
 
 const toggleKeep = async (v: DeclaredView, on: boolean) => {
@@ -115,8 +147,8 @@ const keepPasted = async () => {
       </button>
     </div>
 
-    <ul v-if="declared.length" class="rounded-xl border border-gray-200 dark:border-gray-700/50 divide-y divide-gray-200 dark:divide-gray-700/50">
-      <li v-for="v in declared" :key="idOf(v)" :data-test="`connection-${idOf(v)}`">
+    <ul v-if="shown.length" class="rounded-xl border border-gray-200 dark:border-gray-700/50 divide-y divide-gray-200 dark:divide-gray-700/50">
+      <li v-for="v in shown" :key="idOf(v)" :data-test="`connection-${idOf(v)}`">
         <button type="button" class="w-full flex items-center gap-3 px-3 py-2.5 text-left cursor-pointer" @click="opened = opened === idOf(v) ? null : idOf(v)">
           <div class="flex-1 min-w-0">
             <p class="text-sm font-medium text-text dark:text-text-dark truncate">
@@ -187,5 +219,10 @@ const keepPasted = async () => {
         <button type="button" class="btn-secondary" :disabled="busy || !pasting.trim()" @click="keepPasted">{{ t('syn.declared_save') }}</button>
       </div>
     </div>
+
+    <UndoToast :show="stopping.show.value" :restart-key="stopping.key.value"
+      :message="stopping.message.value" :undo-label="t('common.undo')"
+      :seconds="stopping.seconds" :hint="t('common.in_trash_hint')" @undo="stopping.undo"
+      @pause="stopping.pause" @resume="stopping.resume" />
   </section>
 </template>

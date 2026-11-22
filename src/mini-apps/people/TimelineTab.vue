@@ -9,6 +9,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { formatCurrency } from '../finance/currency';
 import { useNodeService } from '../../composables/useNodeService';
 import { confirmDelete } from '../../composables/useConfirmDelete';
+import { offerTrashUndo } from '../../composables/useTrashUndo';
 import { Clock, Plus, PhoneCall, MessageSquare, Coffee, Gift, Users, Smile, Meh, Frown, ThumbsUp, X, CheckSquare, FileText, Zap, Filter, CreditCard, Repeat, Briefcase, Link2, CalendarHeart, Flower2 } from 'lucide-vue-next';
 import { useRelationshipHealth } from './composables/useRelationshipHealth';
 import { logger } from '../../utils/logger';
@@ -383,9 +384,13 @@ const deleteInteraction = async (item: any) => {
     if (!(await confirmDelete({ name: getTypeLabel(item.type) }))) return;
     const id = item.id;
     try {
-        await ns.trashNode({ relPath: id });
+        const trashedTo = await ns.trashNode({ relPath: id });
         await loadInteractions();
         emit('updated');
+        offerTrashUndo({
+            vaultPath: props.vaultPath, name: getTypeLabel(item.type), trashedTo,
+            onRestored: async () => { await loadInteractions(); emit('updated'); },
+        });
     } catch (e) {
         logger.error('Failed to delete interaction', e);
     }

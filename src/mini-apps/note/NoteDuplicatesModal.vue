@@ -16,6 +16,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { Copy, X, Trash2, Check, AlertTriangle, Loader2 } from 'lucide-vue-next';
 import { logger } from '../../utils/logger';
 import { confirmDelete } from '../../composables/useConfirmDelete';
+import { offerTrashUndo } from '../../composables/useTrashUndo';
 import AppDialog from '../../shared/components/AppDialog.vue';
 
 const props = defineProps<{ vaultPath: string }>();
@@ -62,7 +63,11 @@ const trashCopy = async (group: DuplicateGroup, file: DuplicateFile) => {
   if (!(await confirmDelete({ name: file.title || file.rel_path }))) return;
   trashing.value = file.rel_path;
   try {
-    await invoke('trash_node_file', { vaultPath: props.vaultPath, relPath: file.rel_path });
+    const trashedTo = await invoke<string>('trash_node_file', { vaultPath: props.vaultPath, relPath: file.rel_path });
+    offerTrashUndo({
+      vaultPath: props.vaultPath, name: file.title || file.rel_path, trashedTo,
+      onRestored: async () => { await scan(); emit('changed'); },
+    });
     group.files = group.files.filter((f) => f.rel_path !== file.rel_path);
     // A group with one file left is no longer a duplicate.
     if (group.files.length < 2) {

@@ -24,7 +24,8 @@ import { Loader2, Trash2 } from 'lucide-vue-next';
 import { errorText } from '../errorText';
 import { logger } from '../../utils/logger';
 import { confirmDelete } from '../../composables/useConfirmDelete';
-import { showAppNotice } from '../../composables/useAppNotice';
+import { offerTrashUndo } from '../../composables/useTrashUndo';
+import { useEventBus } from '../../composables/useEventBus';
 
 interface PersonRef { id: string; title: string }
 
@@ -170,9 +171,9 @@ const save = async () => {
 
 /**
  * Into the Trash (`apply_trash`). One press, like every other delete; it asks
- * first only with "Ask before deleting" on. The sheet closes with it, so the
- * way back is said in a notice rather than an undo toast the sheet would take
- * away with it: the Trash.
+ * first only with "Ask before deleting" on. The sheet closes with it, so its
+ * Undo is the app-wide one (`offerTrashUndo`), which outlives the sheet and
+ * restores the moment from the Trash.
  */
 const letGo = async () => {
     if (!moment.value) return;
@@ -182,8 +183,11 @@ const letGo = async () => {
     saving.value = true;
     failure.value = '';
     try {
-        await invoke('timeline_moment_delete', { vaultPath: props.vaultPath, path: moment.value.path });
-        showAppNotice(`${name ? t('common.deleted_item', { name }) : t('nexus.moment_delete')}. ${t('common.in_trash_hint')}`);
+        const trashedTo = await invoke<string>('timeline_moment_delete', { vaultPath: props.vaultPath, path: moment.value.path });
+        offerTrashUndo({
+            vaultPath: props.vaultPath, name: name || t('nexus.moment_delete'), trashedTo,
+            onRestored: () => useEventBus().emit('timeline:changed'),
+        });
         emit('changed');
         emit('close');
     } catch (e) {

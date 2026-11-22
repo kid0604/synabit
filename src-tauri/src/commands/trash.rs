@@ -124,6 +124,10 @@ pub(crate) fn apply_trash(
     let abs_path = path_utils::resolve_safe_path(vault_path, rel_path)?;
     let vault = Path::new(vault_path);
 
+    // Where it landed, not where it was headed: `free_trash_path` steps aside
+    // for a name already taken, and an Undo that restores the path it was
+    // given would bring back the copy trashed the time before.
+    let mut landed = format!("{TRASH_DIR}/{rel_path}");
     if abs_path.exists() {
         let target = free_trash_path(vault, rel_path);
         if let Some(parent) = target.parent() {
@@ -133,6 +137,9 @@ pub(crate) fn apply_trash(
         // and instant regardless of how large an attachment the cap carries.
         std::fs::rename(&abs_path, &target)?;
         stamp_deleted_now(&target);
+        if let Ok(rel) = target.strip_prefix(vault) {
+            landed = rel.to_string_lossy().replace('\\', "/");
+        }
     }
 
     logged("trash node", rel_path, db.delete_node(rel_path));
@@ -156,7 +163,7 @@ pub(crate) fn apply_trash(
         log::info!("trash '{}': moved and de-indexed", rel_path);
     }
 
-    Ok(format!("{TRASH_DIR}/{rel_path}"))
+    Ok(landed)
 }
 
 /// Where the Files app puts what it deletes, under the same trash.
@@ -1106,6 +1113,30 @@ mod trash_listing_tests {
         let vault = dir.path().to_string_lossy().to_string();
         delete_trash_entry(vault.clone(), ".trash/Tasks/a.md".to_string()).expect("delete");
         assert!(list_trash(vault).expect("list").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod where_it_landed {
+    use super::*;
+    use crate::db::DbBridge;
+
+    /// The second delete of the same path lands beside the first, and says
+    /// so: an Undo restores what it is told, and must be told the right copy.
+    #[test]
+    fn a_second_delete_of_one_path_reports_its_own_copy() {
+        let holder = tempfile::tempdir().unwrap();
+        let vault = holder.path().join("vault");
+        std::fs::create_dir_all(vault.join("Notes")).unwrap();
+        let v = vault.to_string_lossy().to_string();
+        let db = DbBridge::new_in_memory_full().unwrap();
+
+        std::fs::write(vault.join("Notes/a.md"), "first").unwrap();
+        assert_eq!(apply_trash(&db, &v, "Notes/a.md").unwrap(), ".trash/Notes/a.md");
+        std::fs::write(vault.join("Notes/a.md"), "second").unwrap();
+        let second = apply_trash(&db, &v, "Notes/a.md").unwrap();
+        assert_eq!(second, ".trash/Notes/a (1).md");
+        assert_eq!(std::fs::read_to_string(vault.join(&second)).unwrap(), "second");
     }
 }
 

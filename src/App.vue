@@ -128,6 +128,7 @@ const LockScreen = defineAsyncComponent(() => import('./shared/components/LockSc
 const SetupPinModal = defineAsyncComponent(() => import('./shared/components/SetupPinModal.vue'));
 import AppNotice from './shared/components/AppNotice.vue';
 import DeleteConfirmHost from './shared/components/DeleteConfirmHost.vue';
+import TrashUndoHost from './shared/components/TrashUndoHost.vue';
 const SafeRequestCard = defineAsyncComponent(() => import('./mini-apps/safe/SafeRequestCard.vue'));
 const SshApproveCard = defineAsyncComponent(() => import('./mini-apps/safe/SshApproveCard.vue'));
 const CliApproveCard = defineAsyncComponent(() => import('./mini-apps/safe/CliApproveCard.vue'));
@@ -2000,6 +2001,7 @@ onUnmounted(() => {
         <AppNotice />
       </Teleport>
       <DeleteConfirmHost />
+      <TrashUndoHost />
     </template>
 
     <!-- Syn asking for a secret: the value goes from this card to the Safe, never through Syn. -->

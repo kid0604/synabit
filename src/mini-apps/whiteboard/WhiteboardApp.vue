@@ -78,6 +78,7 @@ import { useClipboardExport } from './composables/useClipboardExport';
 import { useNodeService } from '../../composables/useNodeService';
 import type { NodeType } from '../../composables/useNodeService';
 import { showAppNotice } from '../../composables/useAppNotice';
+import { offerTrashUndo } from '../../composables/useTrashUndo';
 import { onBeforeQuit } from '../../composables/useBeforeQuit';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { followLink as followWebLink } from '../../shared/syn/pane';
@@ -1326,9 +1327,9 @@ async function removeLibrary(path: string) {
   if (!lib || !props.vaultPath) return;
   if (!(await confirmDelete({ name: lib.name }))) return;
   try {
-    await trashLibrary(props.vaultPath, path);
+    const trashedTo = await trashLibrary(props.vaultPath, path);
     await loadLibraries();
-    showAppNotice(t('whiteboard.library.removed', { name: lib.name }), 'info');
+    offerTrashUndo({ vaultPath: props.vaultPath, name: lib.name, trashedTo, onRestored: loadLibraries });
   } catch (err) {
     logger.error('Could not remove the library', err as string);
     showAppNotice(t('whiteboard.library.save_failed'), 'error');

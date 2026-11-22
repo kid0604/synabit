@@ -22,6 +22,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { logger } from '../../../utils/logger';
 import { useSynRuns } from '../composables/useSynRuns';
 import { confirmDelete } from '../../../composables/useConfirmDelete';
+import { offerTrashUndo } from '../../../composables/useTrashUndo';
 import { useUndoableAction } from '../../../composables/useUndoableAction';
 import UndoToast from '../../../shared/components/UndoToast.vue';
 import { useSynMemory, isStale, orderMemories } from '../composables/useSynMemory';
@@ -126,10 +127,11 @@ const {
   load: loadMemories, setPinned, confirm: confirmMemory, forget: reallyForget, accept, dismiss,
 } = useSynMemory(() => props.vaultPath);
 
-/** Forgetting is trashing; it asks first only with "Ask before deleting" on. */
+/** Forgetting is trashing; it asks first only with "Ask before deleting" on, and Undo restores it. */
 const forget = async (memory: Memory) => {
   if (!(await confirmDelete({ name: memory.title }))) return;
-  await reallyForget(memory);
+  const trashedTo = await reallyForget(memory);
+  if (trashedTo) offerTrashUndo({ vaultPath: props.vaultPath, name: memory.title, trashedTo, onRestored: loadMemories });
 };
 
 const {

@@ -150,14 +150,17 @@ export function useSynMemory(vaultPath: () => string) {
    * and `restore_node` brings it back. There is deliberately no hard delete
    * here: the whole guard on letting Syn write is that every act reverses.
    */
-  const forget = async (memory: Memory) => {
+  /** Where the memory landed in the trash, for an Undo; null if it did not go. */
+  const forget = async (memory: Memory): Promise<string | null> => {
     error.value = null;
     try {
-      await ns.trashNode({ relPath: memory.id });
+      const trashedTo = await ns.trashNode({ relPath: memory.id });
       await load();
+      return trashedTo;
     } catch (e) {
       logger.error('[Syn] Failed to forget a memory', e);
       error.value = asMessage(e);
+      return null;
     }
   };
 

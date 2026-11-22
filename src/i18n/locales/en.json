@@ -16,6 +16,7 @@
     "delete_question_body": "It goes to the Trash, where you can restore it for 30 days.",
     "delete_question_body_no_trash": "You can still undo it for a few seconds afterwards.",
     "in_trash_hint": "Still in the Trash for 30 days",
+    "undo_restore_failed": "Couldn't bring it back. It's still in the Trash.",
     "delete_question_count": "Delete {count} items?"
   },
   "settings": {
@@ -4408,7 +4409,9 @@
     "tags_rename": "Rename",
     "tags_delete": "Delete tag",
     "tags_delete_title": "Delete the tag #{tag}?",
-    "tags_delete_message": "This removes the tag from every file. It cannot be undone.",
+    "tags_delete_message": "This removes #{tag} from every file that carries it. It cannot be undone. | This removes #{tag} from the {count} file that carries it. It cannot be undone. | This removes #{tag} from all {count} files that carry it. It cannot be undone.",
+    "tags_delete_failed": "Couldn't remove #{tag} from every file. {reason}",
+    "tags_rename_failed": "Couldn't rename #{tag} in every file. {reason}",
     "welcome_title": "Nothing here yet",
     "welcome_body": "Your notes, tasks and events will appear here, linked together.",
     "welcome_write_note": "Write a note",
@@ -5185,6 +5188,7 @@
     "menu_title": "Feeds",
     "add_failed": "Could not add this feed",
     "source_removed": "Removed “{name}”",
+    "highlight_removed": "Removed the highlight",
     "resize_sidebar": "Resize the feed list",
     "resize_article_list": "Resize the article list",
     "remove_failed": "Couldn't remove the feed, so it's back in the list. Try again.",

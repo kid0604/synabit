@@ -122,13 +122,16 @@ export function useTaskFilters(ns: any, showToast: (msg: string) => void, t: (k:
    * A filter holds no work, so losing one costs only the typing — but it is
    * still a file the user made, and the app has one answer for those.
    */
-  const remove = async (filter: SavedFilter) => {
+  /** Where the filter landed in the trash, for an Undo; null if it did not go. */
+  const remove = async (filter: SavedFilter): Promise<string | null> => {
     try {
-      await ns.trashNode({ relPath: filter.id });
+      const trashedTo = await ns.trashNode({ relPath: filter.id });
       filters.value = filters.value.filter(f => f.id !== filter.id);
+      return trashedTo;
     } catch (e) {
       logger.error('Failed to delete a filter', e);
       showToast(t('task.filter_delete_failed'));
+      return null;
     }
   };
 

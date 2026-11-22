@@ -36,6 +36,7 @@ import ResourceLinkModal from './ResourceLinkModal.vue';
 import ConfirmModal from '../../shared/components/ConfirmModal.vue';
 import UndoToast from '../../shared/components/UndoToast.vue';
 import { confirmDelete } from '../../composables/useConfirmDelete';
+import { offerTrashUndo } from '../../composables/useTrashUndo';
 import { UNDO_WINDOW_MS } from './composables/useTaskDelete';
 import TaskBulkBar from './components/TaskBulkBar.vue';
 import TaskSortBar from './components/TaskSortBar.vue';
@@ -209,8 +210,9 @@ const deleteFilterById = async (id: string) => {
   const filter = filterById(id);
   if (!filter) return;
   if (!(await confirmDelete({ name: filter.name }))) return;
-  await removeFilter(filter);
+  const trashedTo = await removeFilter(filter);
   if (activeCategory.value === 'filter:' + id) activeCategory.value = 'today';
+  if (trashedTo) offerTrashUndo({ vaultPath: props.vaultPath, name: filter.name, trashedTo, onRestored: loadFilters });
 };
 
 /**
