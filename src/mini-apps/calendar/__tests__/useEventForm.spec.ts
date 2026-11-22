@@ -31,6 +31,8 @@ function harness(events: EventMetadata[] = []) {
     const ns = {
         writeNode: vi.fn(async (p: any) => { writes.push(p); }),
         deleteNode: vi.fn(async (p: any) => { deletes.push(p); }),
+        // What a delete the user asked for uses: the Trash, not an unlink.
+        trashNode: vi.fn(async (p: any) => { deletes.push(p); return `.trash/${p.relPath}`; }),
         // The series is fetched, not filtered out of what is on screen: a
         // split-off occurrence can fall outside the days being shown.
         getEventSeries: vi.fn(async (rootId: string) =>
@@ -294,7 +296,7 @@ describe('an event as it actually arrives from the vault', () => {
         return indexOccurrencesByDate(range).get('2026-03-02')![0];
     };
 
-    it('deletes the file the event came from, once the undo window closes', async () => {
+    it('moves the file the event came from to the Trash, once the undo window closes', async () => {
         const ev = fromTheVault();
         const h = harness([ev]);
         await h.form.deleteEvent(ev, '2026-03-02');
@@ -305,6 +307,8 @@ describe('an event as it actually arrives from the vault', () => {
 
         await h.form.eventUndo.commit();
         expect(h.deletes.map(d => d.relPath)).toEqual(['Events/a.md']);
+        expect(h.ns.trashNode, 'trashed, never unlinked').toHaveBeenCalledOnce();
+        expect(h.ns.deleteNode).not.toHaveBeenCalled();
         expect(h.form.heldEventIds.value.size).toBe(0);
     });
 
@@ -322,7 +326,7 @@ describe('an event as it actually arrives from the vault', () => {
         const h = harness([ev]);
         const closed = vi.fn();
         const going = h.form.deleteEvent(ev, '2026-03-02', closed);
-        expect(pendingDeleteQuestion.value).toMatchObject({ name: 'Standup', toTrash: false });
+        expect(pendingDeleteQuestion.value).toMatchObject({ name: 'Standup', toTrash: true });
         answerDeleteQuestion(false);
         await going;
         expect(closed).not.toHaveBeenCalled();
@@ -356,7 +360,7 @@ describe('an event as it actually arrives from the vault', () => {
         appNotices.value = [];
         const ev = fromTheVault();
         const h = harness([ev]);
-        h.ns.deleteNode.mockRejectedValueOnce(new Error('read-only vault'));
+        h.ns.trashNode.mockRejectedValueOnce(new Error('read-only vault'));
         await h.form.deleteEvent(ev, '2026-03-02');
 
         await h.form.eventUndo.commit();
@@ -370,7 +374,7 @@ describe('an event as it actually arrives from the vault', () => {
         const deletes: string[] = [];
         const ns = {
             writeNode: vi.fn(async () => {}),
-            deleteNode: vi.fn(async (p: any) => { deletes.push(p.relPath); }),
+            trashNode: vi.fn(async (p: any) => { deletes.push(p.relPath); return ''; }),
             getEventSeries: vi.fn(async () => [ev]),
             getNode: vi.fn(async () => ev),
         };

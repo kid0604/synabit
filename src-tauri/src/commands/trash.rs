@@ -240,6 +240,167 @@ fn trail_of(abs_path: &Path) -> String {
     }
 }
 
+// ─── Syn conversations ──────────────────────────────────────
+
+// A conversation is not a node — it is JSON in `Syn/`, with no frontmatter
+// and no row in the index — but it is the user's words all the same, and a
+// delete of it should be what a delete is everywhere else: gone from the
+// vault and from sync, and back with Restore for 30 days. Before this it was
+// `remove_file`, so the conversation was the one thing in the app a stray
+// click could lose for good.
+//
+// Its runs go with it, because they are what its turns did — the question as
+// typed, every tool call, every page read in full — and leaving them in
+// `Syn/runs` kept all of that syncing after the words were "deleted" (see
+// `syn::run::delete_runs_of`). They travel in a folder beside it,
+// `<name>.runs/`, keeping their paths under `Syn/runs`, so Restore can put
+// them back and Delete forever can take them with it. The Trash lists the
+// conversation once; its runs are not something to restore on their own.
+
+/// The folder that holds a trashed conversation's runs.
+fn runs_beside(conversation_in_trash: &Path) -> PathBuf {
+    let stem = conversation_in_trash
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
+    conversation_in_trash.with_file_name(format!("{stem}.runs"))
+}
+
+/// Whether a path in the trash, relative to it, is where a conversation sits:
+/// a `.json` straight inside `Syn/`.
+fn is_conversation_slot(original_path: &str) -> bool {
+    original_path
+        .strip_prefix("Syn/")
+        .is_some_and(|rest| !rest.contains('/') && rest.ends_with(".json"))
+}
+
+/// Run files in the trash: a conversation's, in the folder beside it, or one
+/// a sync from another device trashed on its own. Neither is listed.
+fn is_run_file(original_path: &str) -> bool {
+    let Some(rest) = original_path.strip_prefix("Syn/") else {
+        return false;
+    };
+    rest.starts_with("runs/")
+        || rest
+            .split('/')
+            .next()
+            .is_some_and(|first| first.ends_with(".runs") && rest.contains('/'))
+}
+
+/// Move a conversation and its runs into the trash, and report where it landed.
+pub(crate) fn trash_conversation(vault_path: &str, id: &str) -> AppResult<String> {
+    use crate::syn::{conversation, run};
+
+    let vault = Path::new(vault_path);
+    let rel = conversation::conversation_rel_path(id);
+    let source = path_utils::resolve_safe_path(vault_path, &rel)?;
+
+    if !source.exists() {
+        // Already gone — deleted by hand, or by a sync. There is nothing to
+        // restore its runs beside, so they go the old way rather than linger.
+        run::delete_runs_of(vault_path, id)?;
+        conversation::drop_from_index(vault_path, id)?;
+        return Ok(format!("{TRASH_DIR}/{rel}"));
+    }
+
+    // Read before anything moves: `runs_of` reads the runs folder.
+    let runs = run::runs_of(vault_path, id)?;
+
+    let target = free_trash_path(vault, &rel);
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::rename(&source, &target)?;
+    stamp_deleted_now(&target);
+
+    let runs_dir = vault.join("Syn").join("runs");
+    let beside = runs_beside(&target);
+    for run_id in &runs {
+        for file in run::files_of(run_id) {
+            let from = runs_dir.join(&file);
+            if !from.is_file() {
+                continue;
+            }
+            let to = beside.join(&file);
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::rename(&from, &to)?;
+            stamp_deleted_now(&to);
+        }
+    }
+
+    conversation::drop_from_index(vault_path, id)?;
+
+    let landed = target
+        .strip_prefix(vault)
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_else(|_| format!("{TRASH_DIR}/{rel}"));
+    log::info!("trash: conversation '{}' with {} run(s) to '{}'", id, runs.len(), landed);
+    Ok(landed)
+}
+
+/// Put a trashed conversation back in `Syn/`, with its runs, if that is what
+/// `trash_path` holds. `None` when it is something else, for the node restore.
+///
+/// Under its own id, read from the file: the trash may have named it
+/// `<id> (1).json`. The index picks it up at the next listing, as it does a
+/// conversation that arrives by sync. A conversation already back under that
+/// id — sync brought it back from a device that kept it — is not overwritten.
+fn restore_conversation(vault_path: &str, trash_path: &str) -> AppResult<Option<String>> {
+    use crate::syn::conversation;
+
+    let Some(original) = trash_path.strip_prefix(&format!("{TRASH_DIR}/")) else {
+        return Ok(None);
+    };
+    if !is_conversation_slot(original) {
+        return Ok(None);
+    }
+    let source = path_utils::resolve_safe_path(vault_path, trash_path)?;
+    let Some((id, _)) = conversation::id_and_title_of(&source) else {
+        return Ok(None);
+    };
+
+    let target_rel = conversation::conversation_rel_path(&id);
+    let target = path_utils::resolve_safe_path(vault_path, &target_rel)?;
+    if target.exists() {
+        return Err(crate::error::AppError::General(
+            "This conversation is already back in Syn".into(),
+        ));
+    }
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::rename(&source, &target)?;
+
+    let beside = runs_beside(&source);
+    if beside.is_dir() {
+        let runs_dir = Path::new(vault_path).join("Syn").join("runs");
+        for entry in walkdir::WalkDir::new(&beside)
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter(|e| e.file_type().is_file())
+        {
+            let Ok(rel) = entry.path().strip_prefix(&beside) else { continue };
+            let to = runs_dir.join(rel);
+            // A run already there is the same run, back by sync; keep it.
+            if to.exists() {
+                continue;
+            }
+            if let Some(parent) = to.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::rename(entry.path(), &to)?;
+        }
+        if let Err(e) = std::fs::remove_dir_all(&beside) {
+            log::warn!("trash: could not clear '{}': {}", beside.display(), e);
+        }
+    }
+    log::info!("trash: restored conversation '{}' from '{}'", id, trash_path);
+    Ok(Some(target_rel))
+}
+
 /// Delete anything that has been sitting in the trash longer than
 /// `max_age_days`, and report how many files went.
 ///
@@ -319,6 +480,11 @@ pub fn list_trash(vault_path: String) -> AppResult<Vec<TrashEntry>> {
         if original_path.starts_with(&format!("{ASSET_TRASH_SUBDIR}/")) {
             continue;
         }
+        // A conversation's runs are restored and removed with it; see
+        // `trash_conversation`.
+        if is_run_file(&original_path) {
+            continue;
+        }
         let meta = entry.metadata().ok();
         let deleted_at = meta
             .as_ref()
@@ -326,6 +492,21 @@ pub fn list_trash(vault_path: String) -> AppResult<Vec<TrashEntry>> {
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map(|d| d.as_millis() as i64)
             .unwrap_or(0);
+
+        // A conversation is JSON, not a node; its title is in the file.
+        if is_conversation_slot(&original_path) {
+            if let Some((_, title)) = crate::syn::conversation::id_and_title_of(entry.path()) {
+                entries.push(TrashEntry {
+                    trash_path: format!("{TRASH_DIR}/{original_path}"),
+                    original_path,
+                    title,
+                    node_type: "conversation".into(),
+                    deleted_at,
+                    size: meta.map(|m| m.len()).unwrap_or(0),
+                });
+                continue;
+            }
+        }
 
         // Parsed rather than guessed from the filename: tasks and notes are
         // named with a UUID, so the filename says nothing a person can read.
@@ -389,6 +570,9 @@ pub fn restore_from_trash<R: tauri::Runtime>(
         return Err(crate::error::AppError::InvalidPath(
             "nothing at that path in the trash".into(),
         ));
+    }
+    if let Some(restored) = restore_conversation(&vault_path, &trash_path)? {
+        return Ok(restored);
     }
 
     let vault = Path::new(&vault_path);
@@ -545,6 +729,12 @@ pub fn delete_trash_entry(vault_path: String, trash_path: String) -> AppResult<(
         return Ok(());
     }
     std::fs::remove_file(&target)?;
+    // A conversation's runs go with it, for good too.
+    let in_trash = trash_path.strip_prefix(&format!("{TRASH_DIR}/")).unwrap_or_default();
+    let beside = runs_beside(&target);
+    if is_conversation_slot(in_trash) && beside.is_dir() {
+        std::fs::remove_dir_all(&beside)?;
+    }
     log::info!("trash: permanently removed '{}'", trash_path);
     Ok(())
 }
@@ -916,5 +1106,124 @@ mod trash_listing_tests {
         let vault = dir.path().to_string_lossy().to_string();
         delete_trash_entry(vault.clone(), ".trash/Tasks/a.md".to_string()).expect("delete");
         assert!(list_trash(vault).expect("list").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod conversations_in_the_trash {
+    use super::*;
+    use crate::syn::{conversation, run};
+
+    /// A vault under a plain name: `tempdir()` is dot-prefixed, and walks
+    /// that skip dot directories would skip the vault itself.
+    fn vault() -> (tempfile::TempDir, String) {
+        let holder = tempfile::tempdir().expect("tempdir");
+        let path = holder.path().join("vault");
+        std::fs::create_dir_all(&path).expect("vault");
+        (holder, path.to_string_lossy().to_string())
+    }
+
+    fn budget() -> run::Budget {
+        run::Budget::from_settings(&crate::models::syn::SynSettings::default())
+    }
+
+    /// A conversation with one run of its own, and a run of somebody else's.
+    fn seed(v: &str) -> (String, String, String) {
+        let conv = conversation::create_conversation(v, Some("Tuần qua thế nào".into())).unwrap();
+        let mine = run::Run::new("tuần qua", Some(conv.id.clone()), budget());
+        let other = run::Run::new("khác", Some("someone-else".into()), budget());
+        run::save_run(v, &mine).unwrap();
+        run::save_run(v, &other).unwrap();
+        // What a long run read is kept apart; it has to travel too.
+        let results = Path::new(v).join("Syn/runs/results");
+        std::fs::create_dir_all(&results).unwrap();
+        std::fs::write(results.join(format!("{}.json", mine.id)), "{}").unwrap();
+        (conv.id, mine.id, other.id)
+    }
+
+    #[test]
+    fn a_deleted_conversation_is_in_the_trash_once_with_its_title() {
+        let (_h, v) = vault();
+        let (id, mine, other) = seed(&v);
+
+        let landed = trash_conversation(&v, &id).unwrap();
+        assert_eq!(landed, format!(".trash/Syn/{id}.json"));
+
+        let syn = Path::new(&v).join("Syn");
+        assert!(!syn.join(format!("{id}.json")).exists(), "out of Syn, so out of sync");
+        assert!(!syn.join(format!("runs/{mine}.json")).exists(), "its run went with it");
+        assert!(!syn.join(format!("runs/results/{mine}.json")).exists(), "and what the run read");
+        assert!(syn.join(format!("runs/{other}.json")).exists(), "another conversation's run stays");
+        assert!(
+            conversation::list_conversations(&v).unwrap().iter().all(|c| c.id != id),
+            "and off the list at once"
+        );
+
+        let listed = list_trash(v.clone()).unwrap();
+        assert_eq!(listed.len(), 1, "one entry, not one per run: {listed:?}");
+        assert_eq!(listed[0].title, "Tuần qua thế nào");
+        assert_eq!(listed[0].node_type, "conversation");
+    }
+
+    #[test]
+    fn restore_brings_the_conversation_back_with_its_runs() {
+        let (_h, v) = vault();
+        let (id, mine, _) = seed(&v);
+        let landed = trash_conversation(&v, &id).unwrap();
+
+        let back = restore_conversation(&v, &landed).unwrap();
+        assert_eq!(back.as_deref(), Some(format!("Syn/{id}.json").as_str()));
+
+        let syn = Path::new(&v).join("Syn");
+        assert!(syn.join(format!("runs/{mine}.json")).exists());
+        assert!(syn.join(format!("runs/results/{mine}.json")).exists());
+        assert!(!Path::new(&v).join(format!(".trash/Syn/{id}.runs")).exists(), "nothing left behind");
+        assert!(
+            conversation::list_conversations(&v).unwrap().iter().any(|c| c.id == id),
+            "the index picks it up again"
+        );
+        assert!(list_trash(v.clone()).unwrap().is_empty());
+    }
+
+    /// The same conversation deleted twice lands as `<id> (1).json`; restore
+    /// reads the id from the file, not the name, and takes the right runs.
+    #[test]
+    fn a_second_copy_in_the_trash_still_restores_under_its_own_id() {
+        let (_h, v) = vault();
+        let (id, _, _) = seed(&v);
+        let first = trash_conversation(&v, &id).unwrap();
+        // Back by sync, then deleted again.
+        std::fs::copy(Path::new(&v).join(&first), Path::new(&v).join(format!("Syn/{id}.json"))).unwrap();
+        let second = trash_conversation(&v, &id).unwrap();
+        assert_eq!(second, format!(".trash/Syn/{id} (1).json"));
+
+        assert_eq!(restore_conversation(&v, &second).unwrap(), Some(format!("Syn/{id}.json")));
+        let err = restore_conversation(&v, &first).unwrap_err();
+        assert!(err.to_string().contains("already back"), "never overwritten: {err}");
+    }
+
+    #[test]
+    fn delete_forever_takes_the_runs_too() {
+        let (_h, v) = vault();
+        let (id, _, _) = seed(&v);
+        let landed = trash_conversation(&v, &id).unwrap();
+
+        delete_trash_entry(v.clone(), landed).unwrap();
+        let trash_syn = Path::new(&v).join(".trash/Syn");
+        assert!(!trash_syn.join(format!("{id}.json")).exists());
+        assert!(!trash_syn.join(format!("{id}.runs")).exists());
+    }
+
+    /// Everything else in `Syn/` is not a conversation, and the node restore
+    /// still handles what it always did.
+    #[test]
+    fn only_a_conversation_takes_the_conversation_path() {
+        assert!(is_conversation_slot("Syn/abc.json"));
+        assert!(!is_conversation_slot("Syn/runs/abc.json"));
+        assert!(!is_conversation_slot("Notes/abc.md"));
+        assert!(is_run_file("Syn/runs/abc.json"));
+        assert!(is_run_file("Syn/abc.runs/results/x.json"));
+        assert!(!is_run_file("Syn/abc.json"));
+        assert!(!is_run_file("Syn/abc.runs"));
     }
 }

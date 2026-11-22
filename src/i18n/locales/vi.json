@@ -2383,7 +2383,6 @@
     "delete_recurring": "Xoá sự kiện lặp",
     "delete_event_title": "Xoá sự kiện “{title}”?",
     "delete_event_body": "Không thể hoàn tác. Sự kiện sẽ bị gỡ hẳn khỏi lịch của bạn.",
-    "delete_relation_body": "Thao tác này xoá hẳn {type} “{title}”. Không thể hoàn tác.",
     "err_title_required": "Hãy đặt tên cho sự kiện.",
     "err_start_required": "Hãy chọn ngày bắt đầu.",
     "err_end_before_start": "Sự kiện kết thúc trước khi bắt đầu.",

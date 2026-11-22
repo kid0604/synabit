@@ -1822,6 +1822,24 @@ fn forget_results(dir: &Path, id: &str) {
 ///
 /// Returns how many runs were removed.
 pub fn delete_runs_of(vault_path: &str, conversation_id: &str) -> AppResult<usize> {
+    let doomed = runs_of(vault_path, conversation_id)?;
+    for id in &doomed {
+        delete_run(vault_path, id)?;
+    }
+    Ok(doomed.len())
+}
+
+/// The files a run is kept in, relative to `Syn/runs`: the run, and what it
+/// read, which is kept apart when it is long. Either may be missing.
+pub fn files_of(id: &str) -> [String; 2] {
+    [format!("{id}.json"), format!("results/{id}.json")]
+}
+
+/// Every run a conversation made, and the helpers those runs started.
+///
+/// The helpers carry no conversation of their own, only a parent, so they are
+/// found by following parents down from the conversation's own runs.
+pub fn runs_of(vault_path: &str, conversation_id: &str) -> AppResult<Vec<String>> {
     let runs = load_all(vault_path)?;
     let mut doomed: std::collections::HashSet<String> = runs
         .iter()
@@ -1841,10 +1859,7 @@ pub fn delete_runs_of(vault_path: &str, conversation_id: &str) -> AppResult<usiz
         }
         doomed.extend(more);
     }
-    for id in &doomed {
-        delete_run(vault_path, id)?;
-    }
-    Ok(doomed.len())
+    Ok(doomed.into_iter().collect())
 }
 
 pub fn delete_run(vault_path: &str, id: &str) -> AppResult<()> {

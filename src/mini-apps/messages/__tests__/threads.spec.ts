@@ -355,20 +355,20 @@ describe('asking before removing', () => {
     const ask = app.split('const askDeleteThread')[1]?.split('\n};')[0] ?? '';
     expect(ask).toContain('confirmDelete({ name: thread.title })');
     expect(ask.indexOf('confirmDelete(')).toBeLessThan(ask.indexOf('holdThread(id, true)'));
-    expect(ask, 'and says it is in the Trash').toContain("t('common.in_trash_hint')");
     expect(ask).toContain('deleteUndo.run(');
+    expect(app, 'and the toast says it is in the Trash').toContain(":hint=\"t('common.in_trash_hint')\"");
   });
 
   /**
-   * A conversation has no Trash, so the undo is its only way back: it is held
-   * off the list and nothing is removed until the window closes. The question,
-   * when "Ask before deleting" is on, says there is no Trash (`toTrash: false`).
+   * A conversation goes to the Trash too, with its runs beside it
+   * (`trash_conversation`): it is held off the list and nothing moves until
+   * the window closes.
    */
-  it('treats a conversation delete the same way, with the undo as its way back', () => {
+  it('treats a conversation delete the same way', () => {
     const ask = app.split('const askDeleteConversation')[1]?.split('\n};')[0] ?? '';
-    expect(ask).toContain('confirmDelete({ name: title, toTrash: false })');
+    expect(ask).toContain('confirmDelete({ name: title })');
+    expect(ask, 'no "undo is the only way back" any more').not.toContain('toTrash: false');
     expect(ask.indexOf('confirmDelete(')).toBeLessThan(ask.indexOf('holdConversation(id, true)'));
-    expect(ask, 'and does not claim the Trash').toContain("deleteUndoHint.value = ''");
     expect(ask).toContain('deleteUndo.run(');
     expect(ask, 'removed only when the window closes').toContain('reallyDeleteConversation(id)');
     expect(app, 'the list hides what is waiting').toContain(':conversations="visibleConversations"');

@@ -10,9 +10,11 @@
  * one above the other instead of on top of each other, and on a phone the
  * stack clears the bottom tab bar. Outside the shell — a test, the quick-entry
  * window — it falls back to its own fixed spot. So does an `elevated` one: the
- * stack sits below panels and dialogs, so a delete made inside a panel that
- * covers the screen (the run inspector) needs its toast on top of that panel,
- * or the way back is drawn under the backdrop and cannot be reached.
+ * stack sits below panels and dialogs, so a delete made inside a panel or a
+ * dialog that covers the screen (the run inspector, the event form) needs its
+ * toast on top of it, or the way back is drawn under the backdrop and cannot
+ * be reached. Above an ordinary dialog (z 1000) and still below a question
+ * (`ConfirmModal`, an elevated dialog at z 10000), which it must never cover.
  *
  * It names what went and, when it went to the trash, says so (`hint`): the
  * toast is the quick way back and the trash the sure one, and people who
@@ -117,7 +119,7 @@ function hold(on: boolean) {
 }
 
 .undo-toast.standalone.elevated {
-  @apply z-[1000];
+  @apply z-[1001];
 }
 
 :is(.dark) .undo-toast {

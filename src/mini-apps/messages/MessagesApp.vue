@@ -208,6 +208,8 @@ const onConnector = async (approved: boolean) => {
 // restart — are read back from the runs on disk whenever it comes back, so the
 // card is there to answer. See `useSynConsent`.
 onActivated(() => {
+  // A conversation may have come back from the Trash, or by sync, while away.
+  void loadConversations();
   void refreshConsent();
   void refreshChoice();
   void refreshWrites();
@@ -1063,21 +1065,15 @@ const reallyDeleteThread = async (id: string) => {
  * A conversation and a thread are deleted the same way, the way everything
  * else in the app is: the row leaves the list at once, the real removal waits
  * out the undo window, and the app-wide "Ask before deleting" is the only
- * question in front of it.
- *
- * They differ in where they go. A **thread** is `trash_node_file`, like every
- * other node, so the Trash is a second way back. A **conversation** is
- * `remove_file` in `Syn/`, and its runs go with it (`delete_runs_of`), so the
- * undo is the only way back — which the question says, when it is asked.
- * Nothing is written inside the window, so the undo is a cancelled timer and
- * never a race against sync.
+ * question in front of it. Both then go to the Trash for 30 days: a thread by
+ * `trash_node_file` like every other node, a conversation with the runs it
+ * made beside it (`trash_conversation`). Nothing is written inside the window,
+ * so the undo is a cancelled timer and never a race against sync.
  */
-// One undo for both, so the screen never shows two toasts on top of each
-// other: a second delete commits the first, as everywhere else. No `onError`:
-// a failure puts the row back and the shared "Couldn't delete" notice says so.
+// One undo for both: a second delete commits the first, as everywhere else.
+// No `onError`: a failure puts the row back and the shared "Couldn't delete"
+// notice says so.
 const deleteUndo = useUndoableAction();
-/** The Trash line under the toast, for the deletes that go there. */
-const deleteUndoHint = ref('');
 /** Threads waiting out their undo window: off the list, still on disk. */
 const heldThreadIds = ref(new Set<string>());
 const visibleThreads = computed(() =>
@@ -1109,14 +1105,13 @@ const askDeleteConversation = async (id: string) => {
   // rename cleared it. Falling back to the default name keeps the question
   // and the toast from talking about `""`.
   const title = conv.title?.trim() || t('syn.new_conversation_title');
-  if (!(await confirmDelete({ name: title, toTrash: false }))) return;
+  if (!(await confirmDelete({ name: title }))) return;
   const wasOpen = activeConversationId.value === id;
   holdConversation(id, true);
   if (wasOpen) {
     selection.value = null;
     activeMessages.value = [];
   }
-  deleteUndoHint.value = '';
   await deleteUndo.run(
     t('common.deleted_item', { name: title }),
     async () => {
@@ -1140,7 +1135,6 @@ const askDeleteThread = async (id: string) => {
   const wasOpen = selection.value?.kind === 'thread' && selection.value.id === id;
   holdThread(id, true);
   if (wasOpen) selection.value = null;
-  deleteUndoHint.value = t('common.in_trash_hint');
   await deleteUndo.run(
     t('common.deleted_item', { name: thread.title }),
     async () => {
@@ -1714,7 +1708,7 @@ defineExpose({ refresh, fetchNotifications, openConversation, openThread, openSy
 
     <UndoToast :show="deleteUndo.show.value" :restart-key="deleteUndo.key.value"
       :message="deleteUndo.message.value" :undo-label="t('common.undo')"
-      :seconds="deleteUndo.seconds" :hint="deleteUndoHint || undefined" @undo="deleteUndo.undo"
+      :seconds="deleteUndo.seconds" :hint="t('common.in_trash_hint')" @undo="deleteUndo.undo"
       @pause="deleteUndo.pause" @resume="deleteUndo.resume" />
 
   </div>

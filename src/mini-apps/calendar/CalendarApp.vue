@@ -25,7 +25,6 @@ import { useCalendarExchange } from './composables/useCalendarExchange';
 import { useSubscriptions } from './composables/useSubscriptions';
 import { isSubscribed } from './subscriptions';
 import SubscriptionsPanel from './components/SubscriptionsPanel.vue';
-import ConfirmModal from '../../shared/components/ConfirmModal.vue';
 import UndoToast from '../../shared/components/UndoToast.vue';
 import { useUndoableAction } from '../../composables/useUndoableAction';
 import { confirmDelete } from '../../composables/useConfirmDelete';
@@ -518,15 +517,19 @@ const handleGoToMonth = (monthIndex: number) => {
          @refresh="refreshSubscriptions"
      />
 
-     <!-- Deleting a note or board linked to an event: that file is not
-          trashed, so this one still asks. -->
-     <ConfirmModal
-         :show="!!relations.pendingRelationDelete.value"
-         :title="$t('calendar.delete_item')"
-         :message="$t('calendar.delete_relation_body', { type: relations.pendingRelationDelete.value?.node_type || '', title: relations.pendingRelationDelete.value?.title || '' })"
-         isDestructive
-         @confirm="relations.answerRelationDelete(true)"
-         @cancel="relations.answerRelationDelete(false)"
+     <!-- A note or board deleted from inside the event form: elevated,
+          because the form is a dialog over everything else. -->
+     <UndoToast
+         :show="relations.relationUndo.show.value"
+         :restart-key="relations.relationUndo.key.value"
+         :message="relations.relationUndo.message.value"
+         :undo-label="$t('common.undo')"
+         :seconds="relations.relationUndo.seconds"
+         :hint="$t('common.in_trash_hint')"
+         elevated
+         @undo="relations.relationUndo.undo"
+         @pause="relations.relationUndo.pause"
+         @resume="relations.relationUndo.resume"
      />
 
      <UndoToast
@@ -535,6 +538,7 @@ const handleGoToMonth = (monthIndex: number) => {
          :message="form.eventUndo.message.value"
          :undo-label="$t('common.undo')"
          :seconds="form.eventUndo.seconds"
+         :hint="$t('common.in_trash_hint')"
          @undo="form.eventUndo.undo"
          @pause="form.eventUndo.pause"
          @resume="form.eventUndo.resume"

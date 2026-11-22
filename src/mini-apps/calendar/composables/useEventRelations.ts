@@ -3,6 +3,9 @@ import type { Ref } from 'vue';
 import type { EventFormData } from '../types';
 import { buildEventPayload } from '../helpers';
 import { logger } from '../../../utils/logger';
+import { i18n } from '../../../i18n';
+import { confirmDelete } from '../../../composables/useConfirmDelete';
+import { useUndoableAction } from '../../../composables/useUndoableAction';
 import { openCheckboxes } from '../checkboxes';
 import type { NoteCheckbox } from '../checkboxes';
 
@@ -143,44 +146,51 @@ export function useEventRelations(
     };
 
     /**
-     * The note or board being asked about. This one keeps its question: the
-     * file is deleted outright rather than sent to the trash, so there is
-     * nothing for an undo to bring back.
+     * Delete a note or board linked to the event, as it would be deleted from
+     * Notes or the whiteboard: off the list at once, into the Trash when the
+     * undo window closes, and only "Ask before deleting" in front of it. It
+     * used to unlink the file after a dialog of its own, so the same note was
+     * recoverable from one app and gone for good from this one.
+     *
+     * The event form is a dialog over the calendar, so its toast is elevated
+     * (`relationUndo`, drawn by CalendarApp). The event's link to the note is
+     * taken out when the window closes, and only if that event is still the
+     * one open: the form is what holds its relations.
      */
-    const pendingRelationDelete = ref<any | null>(null);
-    let answerRelation: ((yes: boolean) => void) | null = null;
+    // No `onError`: a failure puts the row back and the shared notice says so.
+    const relationUndo = useUndoableAction();
 
-    const answerRelationDelete = (yes: boolean) => {
-        pendingRelationDelete.value = null;
-        answerRelation?.(yes);
-        answerRelation = null;
-    };
+    const deleteRelationNode = async (bl: { id: string; title: string; node_type: string }) => {
+        if (!(await confirmDelete({ name: bl.title || undefined }))) return;
+        const eventId = eventForm.value.id;
+        const at = eventBacklinks.value.findIndex(n => n.id === bl.id);
+        if (at === -1) return;
+        eventBacklinks.value = eventBacklinks.value.filter(n => n.id !== bl.id);
+        const sameEvent = () => !!eventId && eventForm.value.id === eventId;
 
-    const deleteRelationNode = async (bl: any) => {
-        const isConfirmed = await new Promise<boolean>((resolve) => {
-            pendingRelationDelete.value = bl;
-            answerRelation = resolve;
-        });
-        if (!isConfirmed) return;
-        
-        try {
-            await ns.deleteNode({ relPath: bl.id });
-            
-            if (eventForm.value.relations) {
-                const originalLength = eventForm.value.relations.length;
-                eventForm.value.relations = eventForm.value.relations.filter(link => !link.includes(bl.id));
-                if (eventForm.value.relations.length < originalLength && eventForm.value.id) {
-                    // Background save without closing modal
-                        await ns.writeNode(buildEventPayload(eventForm.value, {
-                    relPath: eventForm.value.id,
-                    silent: true,
-                }));
+        await relationUndo.run(
+            i18n.global.t('common.deleted_item', { name: bl.title }),
+            async () => {
+                await ns.trashNode({ relPath: bl.id });
+                const relations = eventForm.value.relations;
+                if (!sameEvent() || !relations) return;
+                const kept = relations.filter(link => !link.includes(bl.id));
+                if (kept.length === relations.length) return;
+                eventForm.value.relations = kept;
+                // Not the delete failing if this does: the note is in the Trash.
+                try {
+                    await ns.writeNode(buildEventPayload(eventForm.value, { relPath: eventId, silent: true }));
+                } catch (e) {
+                    logger.error('Trashed the note but could not unlink it from the event', e);
                 }
-            }
-            eventBacklinks.value = eventBacklinks.value.filter(n => n.id !== bl.id);
-        } catch (e) {
-            console.error(`Failed to delete ${bl.node_type}:`, e);
-        }
+            },
+            () => {
+                if (!sameEvent() || eventBacklinks.value.some(n => n.id === bl.id)) return;
+                const next = [...eventBacklinks.value];
+                next.splice(Math.min(at, next.length), 0, bl);
+                eventBacklinks.value = next;
+            },
+        );
     };
 
     const openLinkedNote = (id: string, type: string) => {
@@ -256,7 +266,7 @@ export function useEventRelations(
         noteActions, isMakingTasks, loadNoteActions, makeTasksFromNotes,
         peopleQuery, peopleMatches, isAddingPerson, searchPeople, addPerson, removePerson,
         loadEventBacklinks, createMeetingNote, deleteRelationNode, openLinkedNote,
-        pendingRelationDelete, answerRelationDelete,
+        relationUndo,
         resetEventBacklinks, resetCreatingNote,
     };
 }

@@ -3700,16 +3700,17 @@ pub async fn syn_create_conversation(
     conversation::create_conversation(&vault_path, title)
 }
 
-/// Delete a conversation by ID.
+/// Move a conversation, and the runs it made, to the Trash.
 #[tauri::command]
 pub async fn syn_delete_conversation(
     vault_path: String,
     conversation_id: String,
 ) -> Result<(), AppError> {
-    conversation::delete_conversation(&vault_path, &conversation_id)?;
-    // And what its turns did. See `run::delete_runs_of`.
-    let gone = crate::syn::run::delete_runs_of(&vault_path, &conversation_id)?;
-    log::info!("[Syn] Deleted {gone} run(s) of conversation {conversation_id}");
+    // Into the Trash like any other delete, with its runs beside it: the
+    // words, and everything its turns read, leave `Syn/` — and so stop
+    // syncing — but come back with Restore for 30 days.
+    let landed = crate::commands::trash::trash_conversation(&vault_path, &conversation_id)?;
+    log::info!("[Syn] Moved conversation {conversation_id} to {landed}");
     Ok(())
 }
 

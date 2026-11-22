@@ -2383,7 +2383,6 @@
     "delete_recurring": "Delete Recurring Event",
     "delete_event_title": "Delete event '{title}'?",
     "delete_event_body": "This action cannot be undone. The event will be permanently removed from your calendar.",
-    "delete_relation_body": "This will permanently delete the {type} “{title}”. This action cannot be undone.",
     "err_title_required": "Give the event a title.",
     "err_start_required": "Pick a start date.",
     "err_end_before_start": "The event ends before it starts.",

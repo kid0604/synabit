@@ -568,8 +568,8 @@ export function useEventForm(
     /**
      * A one-off event goes at once and is written away only when the undo
      * window closes; see `useUndoableAction`. It asks first only with "Ask
-     * before deleting" on (`confirmDelete`); the file is unlinked, not
-     * trashed, so the question says Undo is the only way back. A series asks
+     * before deleting" on (`confirmDelete`), and the file goes to the Trash.
+     * A series asks
      * its own question instead, because "this one, these and later, or all of
      * them" is a real choice.
      *
@@ -598,7 +598,7 @@ export function useEventForm(
             showScopeModal.value = true;
         } else {
             const name = ev.title || i18n.global.t('calendar.untitled_event');
-            if (!(await confirmDelete({ name, toTrash: false }))) return;
+            if (!(await confirmDelete({ name }))) return;
             onGo?.();
             setHeld(ev.id, true);
             await eventUndo.run(
@@ -627,12 +627,14 @@ export function useEventForm(
         if (scope === 'all') {
             const rootId = ev.series_id || ev.id;
             const familyEvents: EventMetadata[] = await ns.getEventSeries(rootId);
+            // To the Trash, like a delete anywhere else; it used to unlink
+            // the files, so an event was the one thing nothing brought back.
             for (const famEv of familyEvents) {
                 if (famEv.id !== ev.id) {
-                    await ns.deleteNode({ relPath: famEv.id, silent: true });
+                    await ns.trashNode({ relPath: famEv.id, silent: true });
                 }
             }
-            await ns.deleteNode({ relPath: ev.id });
+            await ns.trashNode({ relPath: ev.id });
         } else {
             const parentProps = {
                 is_all_day: ev.is_all_day,

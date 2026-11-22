@@ -386,25 +386,33 @@ pub fn save_conversation(vault_path: &str, conversation: &SynConversationFull) -
     Ok(())
 }
 
-/// Delete a conversation by ID.
-pub fn delete_conversation(vault_path: &str, id: &str) -> AppResult<()> {
+/// Where a conversation lives, relative to the vault.
+pub fn conversation_rel_path(id: &str) -> String {
+    format!("Syn/{id}.json")
+}
+
+/// The id and title a conversation file carries, wherever it now sits.
+///
+/// Read from the file rather than its name: in the trash a second copy of the
+/// same conversation is named `<id> (1).json`, which is no longer a UUID, and
+/// the Trash panel has to say what the thing was, not where it is.
+pub fn id_and_title_of(path: &Path) -> Option<(String, String)> {
+    read_conversation_file(path).ok().map(|c| (c.id, c.title))
+}
+
+/// Take a conversation out of the index, its file having left `Syn/`.
+///
+/// The listing would notice by itself (`list_conversations` drops an entry
+/// whose file is gone), but the list is asked for straight after a delete,
+/// and an index that is right at once costs nothing.
+pub fn drop_from_index(vault_path: &str, id: &str) -> AppResult<()> {
     let syn_dir = ensure_syn_dir(vault_path)?;
-    let path = conversation_path(&syn_dir, id);
-
-    // Try to delete the file — if it's already gone (e.g., accidentally deleted), that's OK
-    if path.exists() {
-        std::fs::remove_file(&path)?;
-    }
-
-    // Always clean up the conversation index entry
     let mut index =
         read_index(&syn_dir).unwrap_or_else(|| rebuild_index(&syn_dir).unwrap_or_default());
     index.conversations.remove(id);
     if let Err(e) = write_index(&syn_dir, &index) {
         log::warn!("[Syn] Failed to update conversation index: {}", e);
     }
-
-    log::info!("Deleted conversation: {}", id);
     Ok(())
 }
 
