@@ -51,6 +51,50 @@ export function lineEndOf(at: unknown): LineEnd | null {
   return { side: end.side, t };
 }
 
+/**
+ * Lines that join the same two things, and where each one is among them.
+ *
+ * Every line that chooses its own sides ended at the middle of the sides that
+ * face each other, so a second line between the same two boxes — another
+ * request, or the answer going back — was drawn exactly over the first, and
+ * looked as though it had not been drawn at all. Each now has its place
+ * (`index` of `count`), the same at both ends whichever way it points, and
+ * ends that far along the side (`spreadAt`).
+ */
+export interface Sibling { index: number; count: number }
+
+const siblingsByList = new WeakMap<readonly object[], Map<string, Sibling>>();
+
+export function siblingsOf(edges: readonly { id: string; source: string; target: string }[]): Map<string, Sibling> {
+  const known = siblingsByList.get(edges);
+  if (known) return known;
+  const pairs = new Map<string, string[]>();
+  for (const e of edges) {
+    const key = e.source < e.target ? `${e.source}\n${e.target}` : `${e.target}\n${e.source}`;
+    const ids = pairs.get(key);
+    if (ids) ids.push(e.id);
+    else pairs.set(key, [e.id]);
+  }
+  const out = new Map<string, Sibling>();
+  for (const ids of pairs.values()) ids.forEach((id, index) => out.set(id, { index, count: ids.length }));
+  siblingsByList.set(edges, out);
+  return out;
+}
+
+/** How far apart lines between the same two things end, in board pixels. */
+export const SIBLING_GAP = 24;
+
+/**
+ * Where along a side of this length the `index`th of `count` lines ends: the
+ * middle for one, and spread evenly around it for more, closer together on a
+ * side too short for the full gap.
+ */
+export function spreadAt(length: number, index: number, count: number): number {
+  if (count < 2 || !(length > 0)) return 0.5;
+  const gap = Math.min(SIBLING_GAP, length / (count + 1));
+  return 0.5 + ((index - (count - 1) / 2) * gap) / length;
+}
+
 /** A point `t` of the way along one side of a box. */
 export function anchorAt(b: Box, side: Side, t: number): Point {
   switch (side) {

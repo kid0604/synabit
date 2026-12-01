@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchor, anchorAt, lineEndOf, orthogonalRoute, roundedPath, sidesFacing, squareThrough, stepThrough, type Point } from '../routing';
+import { SIBLING_GAP, anchor, anchorAt, lineEndOf, orthogonalRoute, roundedPath, siblingsOf, sidesFacing, spreadAt, squareThrough, stepThrough, type Point } from '../routing';
 import type { Box } from '../inkLayer';
 
 const box = (x: number, y: number, width = 100, height = 60): Box => ({ x, y, width, height });
@@ -129,5 +129,40 @@ describe('squareThrough', () => {
   it('puts no corner where there is none, and no run of no length', () => {
     const pts = squareThrough({ x: 0, y: 0, side: 'right' }, [{ x: 50, y: 0.4 }, { x: 100, y: 0 }], { x: 200, y: 0, side: 'left' });
     expect(pts).toEqual([{ x: 0, y: 0 }, { x: 200, y: 0 }]);
+  });
+});
+
+describe('several lines between the same two things', () => {
+  const line = (id: string, source: string, target: string) => ({ id, source, target });
+
+  it('gives each line between a pair its place, whichever way it points', () => {
+    const places = siblingsOf([line('e1', 'a', 'b'), line('e2', 'a', 'b'), line('e3', 'b', 'a'), line('e4', 'a', 'c')]);
+    expect(places.get('e1')).toEqual({ index: 0, count: 3 });
+    expect(places.get('e2')).toEqual({ index: 1, count: 3 });
+    expect(places.get('e3')).toEqual({ index: 2, count: 3 });
+    expect(places.get('e4')).toEqual({ index: 0, count: 1 });
+  });
+
+  it('ends a line of its own at the middle, and spreads more around it', () => {
+    expect(spreadAt(100, 0, 1)).toBe(0.5);
+    const ends = [0, 1, 2].map((i) => spreadAt(240, i, 3) * 240);
+    expect(ends).toEqual([120 - SIBLING_GAP, 120, 120 + SIBLING_GAP]);
+  });
+
+  it('keeps them on the side when it is short', () => {
+    const ends = [0, 1, 2, 3].map((i) => spreadAt(40, i, 4));
+    expect(ends.every((t) => t > 0 && t < 1)).toBe(true);
+    expect(new Set(ends).size).toBe(4);
+  });
+
+  it('ends a line and the one coming back in different places, at both ends', () => {
+    const a = box(0, 0), b = box(300, 0);
+    const places = siblingsOf([line('go', 'a', 'b'), line('back', 'b', 'a')]);
+    const go = places.get('go')!, back = places.get('back')!;
+    const goFacing = sidesFacing(a, b), backFacing = sidesFacing(b, a);
+    const goStart = anchorAt(a, goFacing.from, spreadAt(a.height, go.index, go.count));
+    const backEnd = anchorAt(a, backFacing.to, spreadAt(a.height, back.index, back.count));
+    expect(goStart.x).toBe(backEnd.x);
+    expect(goStart.y).not.toBe(backEnd.y);
   });
 });

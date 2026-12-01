@@ -5,7 +5,7 @@ import * as d3 from 'd3';
 import { markerUrl } from '../edgeMarkers';
 import { paint } from '../ink';
 import { EDGE_GREY } from '../composables/useNodeOperations';
-import { anchor, anchorAt, lineEndOf, orthogonalRoute, roundedPath, sidesFacing, squareThrough, type Side } from '../routing';
+import { anchorAt, lineEndOf, orthogonalRoute, roundedPath, siblingsOf, sidesFacing, spreadAt, squareThrough, type Side } from '../routing';
 import type { Box } from '../inkLayer';
 
 const props = defineProps<{
@@ -27,7 +27,7 @@ const props = defineProps<{
   targetNode?: any;
 }>();
 
-const { screenToFlowCoordinate, getNodes } = useVueFlow();
+const { screenToFlowCoordinate, getNodes, getEdges } = useVueFlow();
 
 /** A canvas item's box as drawn, or null before it has been measured. */
 function boxOf(n: any): Box | null {
@@ -76,10 +76,21 @@ const autoEnds = computed(() => {
   const facing = sidesFacing(a, b);
   const from = sourceAt.value?.side ?? facing.from;
   const to = targetAt.value?.side ?? facing.to;
-  const s = sourceAt.value ? anchorAt(a, from, sourceAt.value.t) : anchor(a, from);
-  const t = targetAt.value ? anchorAt(b, to, targetAt.value.t) : anchor(b, to);
+  const s = anchorAt(a, from, sourceAt.value?.t ?? spread(a, from));
+  const t = anchorAt(b, to, targetAt.value?.t ?? spread(b, to));
   return { a, b, from, to, s, t };
 });
+
+/**
+ * Where this line ends along a side when it does not say: the middle, or its
+ * own place beside the other lines between the same two things (`siblingsOf`).
+ */
+const sibling = computed(() => siblingsOf(getEdges.value).get(props.id));
+function spread(box: Box, side: Side): number {
+  const place = sibling.value;
+  if (!place) return 0.5;
+  return spreadAt(side === 'top' || side === 'bottom' ? box.width : box.height, place.index, place.count);
+}
 
 /**
  * What a stepped line goes around: the items on the board, frames aside — a
