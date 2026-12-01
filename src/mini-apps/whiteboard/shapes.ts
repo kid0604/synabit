@@ -3,6 +3,8 @@
  * All paths use a 100×100 viewBox coordinate system.
  */
 
+import { GLYPH_SHAPE } from './glyph';
+
 export interface ShapeDef {
   id: string;
   /** i18n key for the shape's name; translate at render with t(). */
@@ -26,6 +28,21 @@ export interface ShapeDef {
    * divide them.
    */
   labelBox?: [number, number, number, number];
+}
+
+/**
+ * How thick a shape's outline is when it does not say: 1 px, draw.io's. It
+ * was 2, and a diagram drawn here next to the same one in draw.io looked
+ * heavier than it. An icon's lines are in its own 24-unit drawing, where 2 is
+ * the weight they are drawn at, so an icon keeps that.
+ */
+export const BORDER_WIDTH = 1;
+export const GLYPH_STROKE = 2;
+
+export function borderWidthOf(d: { borderWidth?: unknown; shapeType?: unknown } | null | undefined): number {
+  const width = Number(d?.borderWidth);
+  if (Number.isFinite(width) && width > 0) return width;
+  return d?.shapeType === GLYPH_SHAPE ? GLYPH_STROKE : BORDER_WIDTH;
 }
 
 export const SHAPES: ShapeDef[] = [

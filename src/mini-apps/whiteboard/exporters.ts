@@ -14,13 +14,13 @@
  */
 import { parsePath, samplePath, type Seg } from './pathGeometry';
 import type { WBEdge, WBNode } from './boardFile';
-import { EDGE_GREY } from './composables/useNodeOperations';
+import { EDGE_GREY, LINE_WIDTH } from './composables/useNodeOperations';
 import { cleanGlyph, GLYPH_SHAPE, GLYPH_SIZE, glyphSvg } from './glyph';
 import { labelOn, paint } from './ink';
 import { strokeSize, type Box } from './inkLayer';
 import { branchLine, estimateSize, hiddenByCollapse } from './mindmap';
 import { anchor, sidesFacing, type Point, type Side } from './routing';
-import { SHAPES_MAP, type ShapeDef } from './shapes';
+import { SHAPES_MAP, borderWidthOf, type ShapeDef } from './shapes';
 import { STICKY_SIZE, stickyColor } from './sticky';
 import { CARD_SIZE } from './vaultCards';
 
@@ -438,14 +438,14 @@ export async function toDrawio(board: ExportInput, opts: ExportOptions = {}): Pr
         const look: (string | [string, string | number | undefined])[] = [
           ['strokeColor', stroke], ['fillColor', fill?.hex ?? 'none'],
           ['fillOpacity', fill && fill.alpha < 1 ? Math.round(fill.alpha * 100) : undefined],
-          ['strokeWidth', d.borderWidth || 2],
+          ['strokeWidth', borderWidthOf(d)],
           ...(d.dashStyle === 'dashed' ? ['dashed=1'] : d.dashStyle === 'dotted' ? ['dashed=1', 'dashPattern=1 4'] : []),
           ['fontSize', d.fontSize || 13],
           ...common(d),
         ];
         if (d.shapeType === GLYPH_SHAPE) {
           const glyph = cleanGlyph(d.glyph);
-          const svg = glyph ? glyphSvg(glyph, stroke, box.width, box.height, d.borderWidth || 2) : null;
+          const svg = glyph ? glyphSvg(glyph, stroke, box.width, box.height, borderWidthOf(d)) : null;
           cells.push(vertexXml({
             id, parent, box, value: label,
             style: style(['shape=image', 'html=1', 'imageAspect=0', 'aspect=fixed', 'verticalLabelPosition=bottom', 'verticalAlign=top',
@@ -468,7 +468,7 @@ export async function toDrawio(board: ExportInput, opts: ExportOptions = {}): Pr
         } else {
           // An outline a stencil cannot say: a picture of it, with its words.
           const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}" viewBox="2 2 96 96" preserveAspectRatio="none">`
-            + `<path d="${xml(def.path)}" fill="${fill?.hex ?? 'none'}" stroke="${stroke}" stroke-width="${d.borderWidth || 2}" vector-effect="non-scaling-stroke"/></svg>`;
+            + `<path d="${xml(def.path)}" fill="${fill?.hex ?? 'none'}" stroke="${stroke}" stroke-width="${borderWidthOf(d)}" vector-effect="non-scaling-stroke"/></svg>`;
           cells.push(vertexXml({ id, parent, box, value: label, style: style(['shape=image', 'html=1', 'imageAspect=0', ['image', drawioImage(svgUri(svg))], fontColor, ...common(d)]) }));
         }
         break;
@@ -554,7 +554,7 @@ export async function toDrawio(board: ExportInput, opts: ExportOptions = {}): Pr
       ...(step ? ['edgeStyle=orthogonalEdgeStyle', `rounded=${e.type === 'smoothstep' ? 1 : 0}`, 'orthogonalLoop=1', 'jettySize=auto'] : e.type === 'default' && waypoints.length ? ['curved=1'] : []),
       'html=1',
       ['strokeColor', hex(d.color || branchLine(e, nodeOf)?.color || EDGE_GREY, '#8b8b8b')],
-      ['strokeWidth', d.strokeWidth || branchLine(e, nodeOf)?.width || 2],
+      ['strokeWidth', d.strokeWidth || branchLine(e, nodeOf)?.width || LINE_WIDTH],
       ...(d.dashStyle === 'dashed' ? ['dashed=1'] : d.dashStyle === 'dotted' ? ['dashed=1', 'dashPattern=1 4'] : []),
       ['endArrow', end[0]], ['endFill', end[1]], ['startArrow', start[0]], ['startFill', start[1]],
       ...(exit ? [['exitX', at(exit)[0]], ['exitY', at(exit)[1]], 'exitDx=0', 'exitDy=0'] as [string, number][] : []),
@@ -719,13 +719,13 @@ export async function toExcalidraw(board: ExportInput, opts: ExportOptions = {})
         const stroke = hex(d.color, INK_HEX);
         const fill = hexOf(d.fillColor);
         const look: El = {
-          ...base, strokeColor: stroke, backgroundColor: fill?.hex ?? 'transparent', strokeWidth: d.borderWidth || 2,
+          ...base, strokeColor: stroke, backgroundColor: fill?.hex ?? 'transparent', strokeWidth: borderWidthOf(d),
           strokeStyle: d.dashStyle === 'dashed' || d.dashStyle === 'dotted' ? d.dashStyle : 'solid',
         };
         const fontSize = d.fontSize || 13;
         if (d.shapeType === GLYPH_SHAPE) {
           const glyph = cleanGlyph(d.glyph);
-          const fileId = glyph ? addFile(svgUri(glyphSvg(glyph, stroke, box.width, box.height, d.borderWidth || 2))) : null;
+          const fileId = glyph ? addFile(svgUri(glyphSvg(glyph, stroke, box.width, box.height, borderWidthOf(d)))) : null;
           const own = [`${n.id}-icon`, ...groups];
           // The drawing goes along, so a board read back from this file has the
           // icon itself, not a picture of it.
@@ -903,7 +903,7 @@ export async function toExcalidraw(board: ExportInput, opts: ExportOptions = {})
     const to = bindable.get(e.target);
     const arrow = element(e.id, 'arrow', { x: start.x, y: start.y, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }, {
       strokeColor: hex(d.color || branchLine(e, nodeOf)?.color || EDGE_GREY, '#8b8b8b'),
-      strokeWidth: d.strokeWidth || branchLine(e, nodeOf)?.width || 2,
+      strokeWidth: d.strokeWidth || branchLine(e, nodeOf)?.width || LINE_WIDTH,
       strokeStyle: d.dashStyle === 'dashed' || d.dashStyle === 'dotted' ? d.dashStyle : 'solid',
       roundness: (e.type ?? 'default') === 'default' ? { type: 2 } : null,
       points: rel, lastCommittedPoint: null,

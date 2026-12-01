@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Trash2, X } from 'lucide-vue-next';
-import { SHAPES, SHAPES_MAP } from '../shapes';
+import { SHAPES, SHAPES_MAP, borderWidthOf } from '../shapes';
 import CustomColorSwatch from './CustomColorSwatch.vue';
 import ItemActions from './ItemActions.vue';
 
@@ -43,7 +43,7 @@ const shapesInCategory = computed(() => SHAPES.filter((sh) => sh.category === ca
 // ─── Local State ────────────────────────────────────────
 const strokeColor = ref(props.nodeData.color || '#7c3aed');
 const fillColor = ref(props.nodeData.fillColor || '');
-const borderWidth = ref(props.nodeData.borderWidth || 2);
+const borderWidth = ref(borderWidthOf(props.nodeData));
 const dashStyle = ref(props.nodeData.dashStyle || 'solid');
 const opacity = ref(props.nodeData.opacity ?? 100);
 const fontSize = ref(props.nodeData.fontSize || 13);
@@ -54,7 +54,7 @@ const nodeLabel = ref(props.nodeData.label || '');
 watch(() => props.nodeData, () => {
   strokeColor.value = props.nodeData.color || '#7c3aed';
   fillColor.value = props.nodeData.fillColor || '';
-  borderWidth.value = props.nodeData.borderWidth || 2;
+  borderWidth.value = borderWidthOf(props.nodeData);
   dashStyle.value = props.nodeData.dashStyle || 'solid';
   opacity.value = props.nodeData.opacity ?? 100;
   fontSize.value = props.nodeData.fontSize || 13;

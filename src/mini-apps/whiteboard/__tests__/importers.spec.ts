@@ -60,6 +60,13 @@ describe('fromDrawio', () => {
     expect(out.edges[0]).toMatchObject({ source: 'a', target: 'b', type: 'step', data: { markerEnd: 'er-many', markerStart: 'diamond-open', label: 'go' } });
   });
 
+  it('keeps a shape outline\'s width, and leaves the default to the board', async () => {
+    const model = DRAWIO_MODEL.replace('style="rhombus;"', 'style="rhombus;strokeWidth=3;"');
+    const out = (await fromDrawio(`<mxfile><diagram>${model}</diagram></mxfile>`))!;
+    expect(out.nodes.find((n) => n.id === 'b')?.data.borderWidth).toBe(3);
+    expect(out.nodes.find((n) => n.id === 'a')?.data.borderWidth).toBeUndefined();
+  });
+
   it('reads the compressed form the desktop app saves', async () => {
     const encoded = encodeURIComponent(DRAWIO_MODEL);
     const stream = new Response(new TextEncoder().encode(encoded)).body!.pipeThrough(new CompressionStream('deflate-raw'));

@@ -2,6 +2,7 @@ import { ref, computed, type Ref } from 'vue';
 import { useVueFlow } from '@vue-flow/core';
 import { stampElement } from '../boardFile';
 import type { WBNode, WBEdge } from './useWhiteboardStore';
+import { LINE_WIDTH } from './useNodeOperations';
 
 export function useEdgeMenu(
   store: any,
@@ -22,7 +23,7 @@ export function useEdgeMenu(
     return {
       type: edge.type || 'default',
       color: edge.data?.color || '',
-      strokeWidth: edge.data?.strokeWidth || 2,
+      strokeWidth: edge.data?.strokeWidth || LINE_WIDTH,
       animated: edge.data?.animated || false,
       label: edge.data?.label || '',
       markerEnd: edge.data?.markerEnd || 'none',

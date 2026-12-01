@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SHAPES, SHAPES_MAP } from '../shapes';
+import { SHAPES, SHAPES_MAP, borderWidthOf } from '../shapes';
 
 const PATH_CHARS = /^[MLCQZHVA0-9.,\s-]+$/;
 const numbersOf = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
@@ -40,5 +40,18 @@ describe('shape library', () => {
       expect(s.defaultWidth, s.id).toBeGreaterThan(0);
       expect(s.defaultHeight, s.id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('a shape\'s outline width', () => {
+  it('is 1 px unless the shape says, as in draw.io', () => {
+    expect(borderWidthOf({ shapeType: 'rectangle' })).toBe(1);
+    expect(borderWidthOf({ shapeType: 'diamond', borderWidth: 3 })).toBe(3);
+    expect(borderWidthOf(undefined)).toBe(1);
+  });
+
+  it('is 2 for an icon, the weight its drawing is made at', () => {
+    expect(borderWidthOf({ shapeType: 'glyph' })).toBe(2);
+    expect(borderWidthOf({ shapeType: 'glyph', borderWidth: 1 })).toBe(1);
   });
 });

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { Trash2, X, Waypoints } from 'lucide-vue-next';
 import CustomColorSwatch from './CustomColorSwatch.vue';
 import { MARKER_KINDS, type MarkerPart } from '../edgeMarkers';
+import { LINE_WIDTH } from '../composables/useNodeOperations';
 
 const props = defineProps<{
   edgeId: string;
@@ -30,7 +31,7 @@ const emit = defineEmits<{
 // ─── Local State ────────────────────────────────────────
 const edgeType = ref(props.edgeData.type || 'default');
 const edgeColor = ref(props.edgeData.color || '');
-const strokeWidth = ref(props.edgeData.strokeWidth || 2);
+const strokeWidth = ref(props.edgeData.strokeWidth || LINE_WIDTH);
 const animated = ref(props.edgeData.animated || false);
 /** Whether the line picks the sides that face each other (routing.ts), or keeps the handles it was drawn from. */
 const autoSides = ref(props.edgeData.sides === 'auto');
@@ -45,7 +46,7 @@ const dashStyle = ref(props.edgeData.dashStyle || 'solid');
 watch(() => props.edgeData, () => {
   edgeType.value = props.edgeData.type || 'default';
   edgeColor.value = props.edgeData.color || '';
-  strokeWidth.value = props.edgeData.strokeWidth || 2;
+  strokeWidth.value = props.edgeData.strokeWidth || LINE_WIDTH;
   animated.value = props.edgeData.animated || false;
   autoSides.value = props.edgeData.sides === 'auto';
   edgeLabel.value = props.edgeData.label || '';

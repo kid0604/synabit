@@ -294,7 +294,7 @@ onBeforeUnmount(() => {
 }
 .chat-board-flow .vue-flow__edge-path {
   stroke: var(--wb-edge);
-  stroke-width: 1.5;
+  stroke-width: 1;
 }
 </style>
 

@@ -40,7 +40,7 @@ import {
 } from 'lucide-vue-next';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { SHAPES_MAP } from '../../whiteboard/shapes';
+import { SHAPES_MAP, borderWidthOf } from '../../whiteboard/shapes';
 import { cleanGlyph, GLYPH_SHAPE } from '../../whiteboard/glyph';
 import { readBoardFile } from '../../whiteboard/boardFile';
 import { paint } from '../../whiteboard/ink';
@@ -51,6 +51,7 @@ import { renderRichText } from '../../whiteboard/richText';
 import { assetUrl, rotatedOverhang } from '../../whiteboard/imageAssets';
 import type { WBNode, WhiteboardData } from '../../whiteboard/boardFile';
 import { logger } from '../../../utils/logger';
+import { LINE_WIDTH } from '../../whiteboard/composables/useNodeOperations';
 
 // The editing canvas loads only when somebody edits a board here.
 const InlineBoardEditor = defineAsyncComponent(() => import('../../whiteboard/components/InlineBoardEditor.vue'));
@@ -453,7 +454,7 @@ const computedEdges = computed<ComputedEdge[]>(() => {
       id: edge.id,
       path,
       color: paint(d.color) || '#94a3b8',
-      strokeWidth: d.strokeWidth || 2,
+      strokeWidth: d.strokeWidth || LINE_WIDTH,
       dashArray,
       animated: !!d.animated,
       // Any end the board draws shows here as an arrow: at this size the
@@ -723,7 +724,7 @@ function shapeLabelAt(node: WBNode): { x: number; y: number } {
               :viewBox="glyphOf(node)!.viewBox.join(' ')"
               fill="none"
               :style="{ stroke: paint(node.data.color) || '#7c3aed' }"
-              :stroke-width="node.data.borderWidth || 2"
+              :stroke-width="borderWidthOf(node.data)"
               stroke-linecap="round"
               stroke-linejoin="round"
             >
@@ -733,7 +734,7 @@ function shapeLabelAt(node: WBNode): { x: number; y: number } {
               <path
                 :d="(SHAPES_MAP[node.data.shapeType] || SHAPES_MAP['rectangle']).path"
                 :style="{ fill: paint(node.data.fillColor) || 'none', stroke: paint(node.data.color) || '#7c3aed' }"
-                :stroke-width="node.data.borderWidth || 2"
+                :stroke-width="borderWidthOf(node.data)"
                 vector-effect="non-scaling-stroke"
                 stroke-linejoin="round"
                 fill-rule="evenodd"
@@ -745,7 +746,7 @@ function shapeLabelAt(node: WBNode): { x: number; y: number } {
                 :d="deco"
                 fill="none"
                 :style="{ stroke: paint(node.data.color) || '#7c3aed' }"
-                :stroke-width="node.data.borderWidth || 2"
+                :stroke-width="borderWidthOf(node.data)"
                 vector-effect="non-scaling-stroke"
                 stroke-linejoin="round"
               />
@@ -1019,7 +1020,7 @@ function shapeLabelAt(node: WBNode): { x: number; y: number } {
 }
 .wb-embed-container .vue-flow__edge-path {
   stroke: var(--wb-edge);
-  stroke-width: 1.5;
+  stroke-width: 1;
 }
 
 .dark .wb-embed-wrapper.is-selected .wb-embed-container {

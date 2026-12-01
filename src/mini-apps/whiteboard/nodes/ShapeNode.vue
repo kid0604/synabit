@@ -2,7 +2,7 @@
 import { ref, computed, nextTick } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { NodeResizer } from '@vue-flow/node-resizer';
-import { SHAPES_MAP } from '../shapes';
+import { SHAPES_MAP, borderWidthOf } from '../shapes';
 import { isInk, paint, labelOn } from '../ink';
 import { cleanGlyph, GLYPH_SHAPE } from '../glyph';
 import { outlineInsets } from '../pathGeometry';
@@ -41,7 +41,7 @@ const alone = useOnlySelected(() => props.selected);
 const editText = ref('');
 const inputRef = ref<HTMLInputElement | null>(null);
 
-const strokeWidth = computed(() => props.data.borderWidth || 2);
+const strokeWidth = computed(() => borderWidthOf(props.data));
 
 const shapeOpacity = computed(() => (props.data.opacity ?? 100) / 100);
 const labelFontSize = computed(() => `${props.data.fontSize || 13}px`);

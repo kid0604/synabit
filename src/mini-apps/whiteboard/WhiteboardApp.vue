@@ -3766,7 +3766,7 @@ defineExpose({ openBoardById, currentBoardId: store.currentBoardId, refreshBoard
 }
 :deep(.vue-flow__edge-path) {
   stroke: var(--color-muted, #8b8b8b);
-  stroke-width: 1.5;
+  stroke-width: 1;
 }
 :deep(.vue-flow__edge-path:is(.dark *)) {
   stroke: var(--color-muted-dark, #71717a);

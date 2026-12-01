@@ -288,6 +288,9 @@ export async function fromDrawio(text: string): Promise<Imported | null> {
       fillColor: fill && fill !== 'none' ? color(fill) : undefined,
       fontSize: s.get('fontSize') ? num(Number(s.get('fontSize')), 13) : undefined,
       dashStyle: s.get('dashed') === '1' ? 'dashed' : undefined,
+      // Its outline's width: left out, it came in at the board's default
+      // whatever the file said.
+      borderWidth: s.get('strokeWidth') ? Math.min(5, Math.max(1, Math.round(num(Number(s.get('strokeWidth')), 1)))) : undefined,
       rotation: s.get('rotation') ? num(Number(s.get('rotation'))) || undefined : undefined,
     };
     ids.add(id);

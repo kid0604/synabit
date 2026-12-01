@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue';
 import type { WBNode } from './useWhiteboardStore';
+import { borderWidthOf } from '../shapes';
 
 export function useShapeMenu(
   store: any,
@@ -18,7 +19,7 @@ export function useShapeMenu(
       label: node.data.label || '',
       color: node.data.color || '#7c3aed',
       fillColor: node.data.fillColor || '',
-      borderWidth: node.data.borderWidth || 2,
+      borderWidth: borderWidthOf(node.data),
       dashStyle: node.data.dashStyle || 'solid',
       opacity: node.data.opacity ?? 100,
       fontSize: node.data.fontSize || 13,

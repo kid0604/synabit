@@ -7,6 +7,11 @@ import { branchLine, withBranches } from '../mindmap';
 export const EDGE_Z = 1_000_000;
 /** A line with no colour of its own is drawn in the theme's grey. */
 export const EDGE_GREY = 'var(--wb-edge, #8b8b8b)';
+/**
+ * How thick a line with no width of its own is: 1 px, draw.io's. The
+ * stylesheets draw it at this width too (`.vue-flow__edge-path`).
+ */
+export const LINE_WIDTH = 1;
 
 /** Where comments are stacked: over every item, under the connectors. */
 export const COMMENT_Z = 500_000;
