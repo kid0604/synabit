@@ -6,6 +6,8 @@ import ShapePicker from './ShapePicker.vue';
 import type { Glyph } from '../glyph';
 import type { LibraryItem, ShapeLibrary } from '../shapeLibraries';
 import { paint, PAPERS } from '../ink';
+import { defaultColor } from '../defaultColor';
+import CustomColorSwatch from './CustomColorSwatch.vue';
 import type { ToolMode, DrawSubTool } from '../composables/useWhiteboardStore';
 
 const props = defineProps<{
@@ -114,6 +116,25 @@ onClickOutside(bgMenuRef, () => {
     showBgMenu.value = false;
   }
 });
+
+/**
+ * What shapes and lines with no colour of their own are drawn in: chosen
+ * here, kept on this device (defaultColor.ts). Ink first, as in draw.io.
+ */
+const defaultColors = [
+  { value: '#1e1e1e', labelKey: 'whiteboard.colors.ink' },
+  { value: '#6b7280', labelKey: 'whiteboard.colors.gray' },
+  { value: '#7c3aed', labelKey: 'whiteboard.colors.purple' },
+  { value: '#3b82f6', labelKey: 'whiteboard.colors.blue' },
+  { value: '#10b981', labelKey: 'whiteboard.colors.green' },
+  { value: '#f59e0b', labelKey: 'whiteboard.colors.amber' },
+  { value: '#ef4444', labelKey: 'whiteboard.colors.red' },
+  { value: '#ec4899', labelKey: 'whiteboard.colors.pink' },
+];
+
+function setDefaultColor(color: string) {
+  defaultColor.value = color;
+}
 
 const drawColors = [
   { value: '#1e1e1e', labelKey: 'whiteboard.colors.ink' },
@@ -430,6 +451,23 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
           <input type="checkbox" :checked="minimap" @change="$emit('update:minimap', ($event.target as HTMLInputElement).checked)" />
           <span>{{ $t('whiteboard.minimap') }}</span>
         </label>
+
+        <div class="wb-draw-cat-label mt-2">{{ $t('whiteboard.default_color') }}</div>
+        <div class="wb-draw-colors" data-default-colors>
+          <button
+            v-for="c in defaultColors"
+            :key="c.value"
+            class="wb-draw-color-btn"
+            :class="{ 'wb-draw-color-btn--active': defaultColor === c.value }"
+            :style="{ background: paint(c.value) }"
+            :aria-pressed="defaultColor === c.value"
+            :title="$t(c.labelKey)"
+            :aria-label="$t(c.labelKey)"
+            @click.stop="setDefaultColor(c.value)"
+          />
+          <CustomColorSwatch :value="defaultColor" :presets="defaultColors.map((c) => c.value)" :label="$t('whiteboard.custom_color')" @pick="setDefaultColor" />
+        </div>
+        <p class="wb-default-hint">{{ $t('whiteboard.default_color_hint') }}</p>
 
         <div class="wb-draw-cat-label mt-2">{{ $t('whiteboard.background_color') }}</div>
         <div class="wb-draw-colors">
@@ -843,5 +881,12 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 }
 .dark .wb-draw-color-btn--active {
   box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-accent-dark) 30%, transparent);
+}
+.wb-default-hint {
+  margin: 4px 0 0;
+  max-width: 220px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--color-text-secondary, #71717a);
 }
 </style>

@@ -3211,6 +3211,8 @@
       "duplicate": "Duplicate"
     },
     "custom_color": "Any colour",
+    "default_color": "Default Color",
+    "default_color_hint": "For shapes and lines with no colour of their own, on this device.",
     "change_shape": "Shape",
     "actions": "Actions",
     "snap_to_grid": "Snap to grid",

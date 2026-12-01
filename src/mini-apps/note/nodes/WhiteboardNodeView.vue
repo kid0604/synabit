@@ -51,7 +51,8 @@ import { renderRichText } from '../../whiteboard/richText';
 import { assetUrl, rotatedOverhang } from '../../whiteboard/imageAssets';
 import type { WBNode, WhiteboardData } from '../../whiteboard/boardFile';
 import { logger } from '../../../utils/logger';
-import { LINE_WIDTH } from '../../whiteboard/composables/useNodeOperations';
+import { LINE_COLOR, LINE_WIDTH } from '../../whiteboard/composables/useNodeOperations';
+import { DEFAULT_PAINT } from '../../whiteboard/defaultColor';
 
 // The editing canvas loads only when somebody edits a board here.
 const InlineBoardEditor = defineAsyncComponent(() => import('../../whiteboard/components/InlineBoardEditor.vue'));
@@ -453,7 +454,7 @@ const computedEdges = computed<ComputedEdge[]>(() => {
     return {
       id: edge.id,
       path,
-      color: paint(d.color) || '#94a3b8',
+      color: paint(d.color) || LINE_COLOR,
       strokeWidth: d.strokeWidth || LINE_WIDTH,
       dashArray,
       animated: !!d.animated,
@@ -723,7 +724,7 @@ function shapeLabelAt(node: WBNode): { x: number; y: number } {
               :width="node.data.width || 64" :height="node.data.height || 64"
               :viewBox="glyphOf(node)!.viewBox.join(' ')"
               fill="none"
-              :style="{ stroke: paint(node.data.color) || '#7c3aed' }"
+              :style="{ stroke: paint(node.data.color) || DEFAULT_PAINT }"
               :stroke-width="borderWidthOf(node.data)"
               stroke-linecap="round"
               stroke-linejoin="round"
@@ -733,7 +734,7 @@ function shapeLabelAt(node: WBNode): { x: number; y: number } {
             <g v-else :transform="getShapeTransform(node)">
               <path
                 :d="(SHAPES_MAP[node.data.shapeType] || SHAPES_MAP['rectangle']).path"
-                :style="{ fill: paint(node.data.fillColor) || 'none', stroke: paint(node.data.color) || '#7c3aed' }"
+                :style="{ fill: paint(node.data.fillColor) || 'none', stroke: paint(node.data.color) || DEFAULT_PAINT }"
                 :stroke-width="borderWidthOf(node.data)"
                 vector-effect="non-scaling-stroke"
                 stroke-linejoin="round"
@@ -745,7 +746,7 @@ function shapeLabelAt(node: WBNode): { x: number; y: number } {
                 :key="di"
                 :d="deco"
                 fill="none"
-                :style="{ stroke: paint(node.data.color) || '#7c3aed' }"
+                :style="{ stroke: paint(node.data.color) || DEFAULT_PAINT }"
                 :stroke-width="borderWidthOf(node.data)"
                 vector-effect="non-scaling-stroke"
                 stroke-linejoin="round"
@@ -1010,12 +1011,12 @@ function shapeLabelAt(node: WBNode): { x: number; y: number } {
    dark on the light theme, light on the dark one. */
 .wb-embed-container {
   --wb-ink: #1e1e1e;
-  --wb-edge: var(--color-muted, #8b8b8b);
+  /* Lines with no colour of their own: the default colour (whiteboard/defaultColor.ts). */
+  --wb-edge: var(--wb-default, var(--wb-ink));
   --wb-paper: var(--color-base, #fdfdfc);
 }
 .dark .wb-embed-container {
   --wb-ink: #e4e4e7;
-  --wb-edge: var(--color-muted-dark, #71717a);
   --wb-paper: var(--color-base-dark, #242424);
 }
 .wb-embed-container .vue-flow__edge-path {

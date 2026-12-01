@@ -4,7 +4,7 @@ import { BaseEdge, EdgeLabelRenderer, getBezierPath, getStraightPath, getSmoothS
 import * as d3 from 'd3';
 import { markerUrl } from '../edgeMarkers';
 import { paint } from '../ink';
-import { EDGE_GREY } from '../composables/useNodeOperations';
+import { LINE_COLOR } from '../composables/useNodeOperations';
 import { CONNECTABLE, anchorAt, endNear, lineEndOf, orthogonalRoute, roundedPath, siblingsOf, sidesFacing, spreadAt, squareThrough, type LineEnd, type Side } from '../routing';
 import { reachOf } from '../autoRoute';
 import type { Box } from '../inkLayer';
@@ -122,7 +122,7 @@ const obstacles = computed(() => {
 });
 
 // The line's ends, from what it says it has, in its own colour.
-const lineColor = computed(() => paint(props.data?.color) || EDGE_GREY);
+const lineColor = computed(() => paint(props.data?.color) || LINE_COLOR);
 const endMarker = computed(() => markerUrl(props.data?.markerEnd, lineColor.value));
 const startMarker = computed(() => markerUrl(props.data?.markerStart, lineColor.value));
 /** How round a stepped line's corners are, in board pixels. */

@@ -17,7 +17,7 @@ export function useShapeMenu(
     return {
       shapeType: node.data.shapeType || 'rectangle',
       label: node.data.label || '',
-      color: node.data.color || '#7c3aed',
+      color: node.data.color || '',
       fillColor: node.data.fillColor || '',
       borderWidth: borderWidthOf(node.data),
       dashStyle: node.data.dashStyle || 'solid',

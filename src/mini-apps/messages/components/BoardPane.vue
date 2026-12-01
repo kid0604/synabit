@@ -105,7 +105,7 @@ import WaypointEdge from '../../whiteboard/components/WaypointEdge.vue';
 import EdgeMarkerDefs from '../../whiteboard/components/EdgeMarkerDefs.vue';
 import { isMarker } from '../../whiteboard/edgeMarkers';
 import { paint } from '../../whiteboard/ink';
-import { EDGE_GREY } from '../../whiteboard/composables/useNodeOperations';
+import { LINE_COLOR } from '../../whiteboard/composables/useNodeOperations';
 import { applyRoute, outlineOf, pathsOf, routeLines, waitsForRoute, type Outline, type Route } from '../../whiteboard/autoRoute';
 import { layOutPending } from '../../whiteboard/autoLayout';
 import { saveBoard, type KeptBoard } from '../keepAsBoard';
@@ -216,7 +216,7 @@ const routedLinesOf = (ids: Set<string>) =>
 /** Every line end on this board, by kind and colour, for `EdgeMarkerDefs`. */
 const markerUses = computed(() =>
   edges.value.flatMap((e: any) => {
-    const color = paint(e.data?.color) || EDGE_GREY;
+    const color = paint(e.data?.color) || LINE_COLOR;
     return [e.data?.markerStart, e.data?.markerEnd].filter(isMarker).map((kind: string) => ({ kind, color }));
   }),
 );
@@ -412,12 +412,12 @@ onBeforeUnmount(() => {
    pane's own background (see whiteboard/ink.ts). */
 .board-pane-flow {
   --wb-ink: #1e1e1e;
-  --wb-edge: var(--color-muted, #8b8b8b);
+  /* Lines with no colour of their own: the default colour (whiteboard/defaultColor.ts). */
+  --wb-edge: var(--wb-default, var(--wb-ink));
   --wb-paper: #fff;
 }
 .dark .board-pane-flow {
   --wb-ink: #e4e4e7;
-  --wb-edge: var(--color-muted-dark, #71717a);
   --wb-paper: #15161a;
 }
 .board-pane-flow .vue-flow__edge-path {

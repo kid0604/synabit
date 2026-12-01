@@ -61,7 +61,9 @@ watch(() => props.nodeData, () => {
   nodeLabel.value = props.nodeData.label || '';
 }, { deep: true });
 
+// The first is none of its own: the board's default colour (defaultColor.ts).
 const COLORS = [
+  { value: '', labelKey: 'whiteboard.colors.default' },
   { value: '#7c3aed', labelKey: 'whiteboard.colors.purple' },
   { value: '#3b82f6', labelKey: 'whiteboard.colors.blue' },
   { value: '#10b981', labelKey: 'whiteboard.colors.green' },
@@ -75,7 +77,7 @@ const COLORS = [
 
 const FILL_COLORS = [
   { value: '', labelKey: 'whiteboard.colors.none' },
-  ...COLORS,
+  ...COLORS.slice(1),
 ];
 
 const WIDTHS = [1, 2, 3, 4, 5];
@@ -164,8 +166,8 @@ function handleDelete() {
             v-for="c in COLORS"
             :key="c.value"
             @click="setStrokeColor(c.value)"
-            :class="['sp-swatch', strokeColor === c.value && 'active']"
-            :style="{ '--sw-color': c.value }"
+            :class="['sp-swatch', strokeColor === c.value && 'active', !c.value && 'sp-swatch-default']"
+            :style="c.value ? { '--sw-color': c.value } : {}"
             :title="$t(c.labelKey)" :aria-label="$t(c.labelKey)"
           />
           <CustomColorSwatch :value="strokeColor" :presets="COLORS.map((c) => c.value)" :label="$t('whiteboard.custom_color')" @pick="setStrokeColor" />
@@ -433,6 +435,24 @@ function handleDelete() {
 }
 .sp-swatch:hover:not(.active) {
   transform: scale(1.15);
+}
+.sp-swatch-default {
+  background: var(--color-surface-hover, #eee);
+  position: relative;
+}
+.sp-swatch-default::after {
+  content: '—';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-secondary, #999);
+}
+.dark .sp-swatch-default {
+  background: var(--color-surface-hover-dark, #2a2a2a);
 }
 .sp-swatch-none {
   background: var(--color-surface-hover, #f0f0f0);

@@ -3,6 +3,7 @@ import { ref, computed, nextTick } from 'vue';
 import { Handle, Position } from '@vue-flow/core';
 import { NodeResizer } from '@vue-flow/node-resizer';
 import { SHAPES_MAP, borderWidthOf } from '../shapes';
+import { DEFAULT_PAINT } from '../defaultColor';
 import { isInk, paint, labelOn } from '../ink';
 import { cleanGlyph, GLYPH_SHAPE } from '../glyph';
 import { outlineInsets } from '../pathGeometry';
@@ -59,7 +60,8 @@ const fillOpacity = computed(() => {
   if (!fill) return 1;
   return isInk(fill) || fill.replace('#', '').length === 6 ? 0.8 : 1;
 });
-const strokeColor = computed(() => paint(props.data.color));
+// A shape with no colour of its own is drawn in the default one (defaultColor.ts).
+const strokeColor = computed(() => paint(props.data.color) || DEFAULT_PAINT);
 /** An icon: its drawing, checked, or null for every other shape. */
 const glyph = computed(() => (props.data.shapeType === GLYPH_SHAPE ? cleanGlyph(props.data.glyph) : null));
 /** A picture of a thing — a figure, an icon — has its words under it, on the board. */

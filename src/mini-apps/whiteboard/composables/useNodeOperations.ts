@@ -1,12 +1,16 @@
 import { type Ref } from 'vue';
 import type { WBNode, WBEdge } from './useWhiteboardStore';
 import { paint } from '../ink';
+import { DEFAULT_PAINT } from '../defaultColor';
 import { branchLine, withBranches } from '../mindmap';
 
 /** Where connectors are stacked: above any node. */
 export const EDGE_Z = 1_000_000;
-/** A line with no colour of its own is drawn in the theme's grey. */
-export const EDGE_GREY = 'var(--wb-edge, #8b8b8b)';
+/**
+ * A line with no colour of its own: drawn in the default colour, as a shape
+ * with none is (defaultColor.ts), through each board's `--wb-edge`.
+ */
+export const LINE_COLOR = `var(--wb-edge, ${DEFAULT_PAINT})`;
 /**
  * How thick a line with no width of its own is: 1 px, draw.io's. The
  * stylesheets draw it at this width too (`.vue-flow__edge-path`).

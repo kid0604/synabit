@@ -18,6 +18,7 @@ import type { WBEdge, WBNode, WhiteboardData } from '../boardFile';
 import { restoreState, sameState, takeState, type BoardState } from '../undoSnapshots';
 import { boardText, isStale, MAX_WRITE_TRIES, versionOf } from '../boardDisk';
 import { MINDMAP_COLORS, nextBranchColour, parentsOf } from '../mindmap';
+import { defaultColor } from '../defaultColor';
 
 // The file format lives in `boardFile`, which is the only thing that reads or
 // writes one. Re-exported because every component in this app names these
@@ -50,7 +51,8 @@ export function useWhiteboardStore(vaultPath: { value: string }) {
   const currentBoardData = ref<WhiteboardData | null>(null);
   const activeTool = ref<ToolMode>('select');
   const activeShapeType = ref<ShapeType>('rectangle');
-  const activeColor = ref('#7c3aed');
+  // The pen's colour: the board's default until another is picked.
+  const activeColor = ref(defaultColor.value);
   const backgroundPattern = ref<'dots' | 'lines' | 'none'>('dots');
   const backgroundColor = ref('transparent');
   /**

@@ -178,13 +178,13 @@ async function done() {
   width: 100%;
   height: 100%;
   --wb-ink: #1e1e1e;
-  --wb-edge: var(--color-muted, #8b8b8b);
+  /* Lines with no colour of their own: the default colour (whiteboard/defaultColor.ts). */
+  --wb-edge: var(--wb-default, var(--wb-ink));
   --wb-paper: var(--color-base, #fdfdfc);
   --wb-selection: var(--color-accent);
 }
 :global(.dark .wb-inline) {
   --wb-ink: #e4e4e7;
-  --wb-edge: var(--color-muted-dark, #71717a);
   --wb-paper: var(--color-base-dark, #242424);
   --wb-selection: var(--color-accent-dark);
 }

@@ -90,7 +90,7 @@ import GenerateDialog from './components/GenerateDialog.vue';
 import { useArrange, parseClip, rekeyClip, type AlignMode } from './composables/useArrange';
 import TemplatePicker from './components/TemplatePicker.vue';
 import { TEMPLATES } from './templates';
-import { EDGE_Z, EDGE_GREY } from './composables/useNodeOperations';
+import { EDGE_Z, LINE_COLOR } from './composables/useNodeOperations';
 import { useWhiteboardKeyboard } from './composables/useWhiteboardKeyboard';
 
 import type { WBNode, WBEdge } from './composables/useWhiteboardStore';
@@ -1186,7 +1186,8 @@ function handlePaneClick(event: any) {
     addNodeToCanvas({
       id: store.generateId('shape'), type: 'shape',
       position: { x: pos.x - GLYPH_SIZE / 2, y: pos.y - GLYPH_SIZE / 2 },
-      data: { shapeType: GLYPH_SHAPE, glyph: activeGlyph.value, label: '', color: store.activeColor.value, width: GLYPH_SIZE, height: GLYPH_SIZE },
+      // No colour of its own: drawn in the default one (defaultColor.ts).
+      data: { shapeType: GLYPH_SHAPE, glyph: activeGlyph.value, label: '', width: GLYPH_SIZE, height: GLYPH_SIZE },
     });
     store.activeTool.value = 'select';
   } else if (store.activeTool.value === 'shape') {
@@ -1196,7 +1197,9 @@ function handlePaneClick(event: any) {
     const defaultH = def?.defaultHeight || 80;
     addNodeToCanvas({
       id: store.generateId('shape'), type: 'shape', position: pos,
-      data: { shapeType: shape, label: '', color: store.activeColor.value, width: defaultW, height: defaultH },
+      // No colour of its own: drawn in the default one, as a line with none is
+      // (defaultColor.ts). It was given the pen's colour, purple to start.
+      data: { shapeType: shape, label: '', width: defaultW, height: defaultH },
     });
     store.activeTool.value = 'select';
   } else if (store.activeTool.value === 'text') {
@@ -2213,7 +2216,7 @@ const { handleKeydown, handleKeydownCapture } = useWhiteboardKeyboard({
 const markerUses = computed(() => {
   const uses: { kind: string; color: string }[] = [];
   for (const edge of store.currentBoardData.value?.edges ?? []) {
-    const color = paint(edge.data?.color) || EDGE_GREY;
+    const color = paint(edge.data?.color) || LINE_COLOR;
     for (const kind of [edge.data?.markerStart, edge.data?.markerEnd]) {
       if (isMarker(kind)) uses.push({ kind, color });
     }
@@ -3751,25 +3754,22 @@ defineExpose({ openBoardById, currentBoardId: store.currentBoardId, refreshBoard
    drawn — on an overlay beside the canvas — is painted with it too. */
 .wb-canvas {
   --wb-ink: #1e1e1e;
-  /* Lines with no colour of their own, and what hollow line ends are filled
-     with: the board's grey and its background. */
-  --wb-edge: var(--color-muted, #8b8b8b);
+  /* Lines with no colour of their own: the default colour, which shapes with
+     none are drawn in too (defaultColor.ts). Hollow line ends are filled with
+     the paper. Both follow the theme through the ink. */
+  --wb-edge: var(--wb-default, var(--wb-ink));
   --wb-paper: var(--color-base, #fdfdfc);
 }
 :global(.dark .wb-canvas) {
   --wb-ink: #e4e4e7;
-  --wb-edge: var(--color-muted-dark, #71717a);
   --wb-paper: var(--color-base-dark, #242424);
 }
 :deep(.vue-flow__pane) {
   cursor: default;
 }
 :deep(.vue-flow__edge-path) {
-  stroke: var(--color-muted, #8b8b8b);
+  stroke: var(--wb-edge);
   stroke-width: 1;
-}
-:deep(.vue-flow__edge-path:is(.dark *)) {
-  stroke: var(--color-muted-dark, #71717a);
 }
 :deep(.vue-flow__controls) {
   border-radius: 10px;

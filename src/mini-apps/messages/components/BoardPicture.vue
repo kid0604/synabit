@@ -45,7 +45,7 @@ import EdgeMarkerDefs from '../../whiteboard/components/EdgeMarkerDefs.vue';
 import { isMarker } from '../../whiteboard/edgeMarkers';
 import { paint } from '../../whiteboard/ink';
 import { hiddenByCollapse } from '../../whiteboard/mindmap';
-import { EDGE_GREY } from '../../whiteboard/composables/useNodeOperations';
+import { LINE_COLOR } from '../../whiteboard/composables/useNodeOperations';
 import { captionOf, outlineOf, routePending } from '../../whiteboard/autoRoute';
 import { layOutPending } from '../../whiteboard/autoLayout';
 import type { WBEdge, WBNode, WhiteboardData } from '../../whiteboard/boardFile';
@@ -109,7 +109,7 @@ const edges = computed(() => {
 });
 const markerUses = computed(() =>
   edges.value.flatMap((e: any) => {
-    const color = paint(e.data?.color) || EDGE_GREY;
+    const color = paint(e.data?.color) || LINE_COLOR;
     return [e.data?.markerStart, e.data?.markerEnd].filter(isMarker).map((kind: string) => ({ kind, color }));
   }),
 );
@@ -284,12 +284,12 @@ onBeforeUnmount(() => {
    pane beside it paints them (see BoardPane.vue, whiteboard/ink.ts). */
 .chat-board-flow {
   --wb-ink: #1e1e1e;
-  --wb-edge: var(--color-muted, #8b8b8b);
+  /* Lines with no colour of their own: the default colour (whiteboard/defaultColor.ts). */
+  --wb-edge: var(--wb-default, var(--wb-ink));
   --wb-paper: #fff;
 }
 .dark .chat-board-flow {
   --wb-ink: #e4e4e7;
-  --wb-edge: var(--color-muted-dark, #71717a);
   --wb-paper: #1e1f25;
 }
 .chat-board-flow .vue-flow__edge-path {

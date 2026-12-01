@@ -3211,6 +3211,8 @@
       "duplicate": "Nhân bản"
     },
     "custom_color": "Màu tuỳ chọn",
+    "default_color": "Màu mặc định",
+    "default_color_hint": "Cho các hình và đường nối chưa chọn màu riêng, trên máy này.",
     "change_shape": "Hình",
     "actions": "Thao tác",
     "snap_to_grid": "Bám theo lưới",
