@@ -4101,7 +4101,8 @@
     "connect": {
       "menu": "Nối hai mục này",
       "done": "Đã nối.",
-      "already": "Hai mục này đã được nối."
+      "already": "Hai mục này đã được nối.",
+      "end_hint": "Kéo để chọn chỗ đường nối chạm vào mục, hoặc kéo sang mục khác. Nhấp đúp để nó tự chọn lại."
     },
     "keys": {
       "title": "Phím tắt",

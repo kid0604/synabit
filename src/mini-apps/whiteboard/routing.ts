@@ -95,6 +95,40 @@ export function spreadAt(length: number, index: number, count: number): number {
   return 0.5 + ((index - (count - 1) / 2) * gap) / length;
 }
 
+/** Items a line can end on: what has handles for it. */
+export const CONNECTABLE: ReadonlySet<string> = new Set(['shape', 'sticky', 'card', 'frame', 'image', 'note', 'mindmap']);
+
+/** Where along each side a line can touch a shape (`reachOf`, autoRoute.ts). */
+type Reach = Partial<Record<Side, [number, number]>>;
+
+/** The places along a side a dragged end is pulled to. */
+const SNAP_TO = [0.25, 0.5, 0.75];
+
+/**
+ * The place on a box's outline nearest a point: where a line's end goes when
+ * it is dragged there, as draw.io lets a line's ends be put anywhere on a box.
+ *
+ * Kept to where the shape is (`reach`: a diamond is touched only at its
+ * corners, the middles of its box's sides), and pulled to the middle or a
+ * quarter of the way along a side when within `snap` of it, so two lines can
+ * be lined up by hand.
+ */
+export function endNear(b: Box, p: Point, reach?: Reach, snap = 0): LineEnd {
+  let best: { side: Side; t: number; gap: number } | null = null;
+  for (const side of SIDES) {
+    const length = side === 'top' || side === 'bottom' ? b.width : b.height;
+    const [lo, hi] = reach ? reach[side] ?? [0.5, 0.5] : [0, 1];
+    let t = length > 0 ? (side === 'top' || side === 'bottom' ? (p.x - b.x) / length : (p.y - b.y) / length) : 0.5;
+    t = Math.min(hi, Math.max(lo, t));
+    const pulled = SNAP_TO.find((s) => s >= lo && s <= hi && Math.abs(s - t) * length <= snap);
+    if (pulled !== undefined) t = pulled;
+    const at = anchorAt(b, side, t);
+    const gap = Math.hypot(at.x - p.x, at.y - p.y);
+    if (!best || gap < best.gap) best = { side, t, gap };
+  }
+  return { side: best!.side, t: Math.round(best!.t * 1000) / 1000 };
+}
+
 /** A point `t` of the way along one side of a box. */
 export function anchorAt(b: Box, side: Side, t: number): Point {
   switch (side) {

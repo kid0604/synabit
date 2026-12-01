@@ -4101,7 +4101,8 @@
     "connect": {
       "menu": "Connect these two",
       "done": "Connected.",
-      "already": "These two are already connected."
+      "already": "These two are already connected.",
+      "end_hint": "Drag to choose where the line meets the item, or onto another item. Double-click to let it choose again."
     },
     "keys": {
       "title": "Keyboard shortcuts",

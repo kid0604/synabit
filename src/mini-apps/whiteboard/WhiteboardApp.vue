@@ -29,7 +29,7 @@ import { stampElement } from './boardFile';
 import ShapeNode from './nodes/ShapeNode.vue';
 import StrokeNode from './nodes/StrokeNode.vue';
 import InkLayer from './components/InkLayer.vue';
-import { sidesFacing, type Side } from './routing';
+import { CONNECTABLE, sidesFacing, type LineEnd, type Side } from './routing';
 import BoardSearch from './components/BoardSearch.vue';
 import BoardHistory from './components/BoardHistory.vue';
 import MiniMap from './components/MiniMap.vue';
@@ -1111,8 +1111,6 @@ function handleConnect(params: any) {
   scheduleSave();
 }
 
-/** Items a line can be drawn to: what has handles for it. */
-const CONNECTABLE = new Set(['shape', 'sticky', 'card', 'frame', 'image', 'note', 'mindmap']);
 
 /**
  * The handle a line is attached by, on an item of this kind, on this side.
@@ -2140,24 +2138,35 @@ function handleNodeDragStop(event: any) {
 }
 
 /**
- * A line's end dragged onto another item, or another side of the same one.
- * The line keeps everything else — its style, its label, its bends.
+ * A line's end moved by hand (its handles, WaypointEdge.vue): to a place on
+ * its own item's outline, onto another item, or — with no place — back to
+ * choosing its own. The line keeps everything else: its style, its label.
+ *
+ * The place is the user's, so a line the router drew is no longer redrawn by
+ * it (`routed`, autoRoute.ts) — a tidy would have put the end back. Its bends
+ * stay when the end moves along its item, and go when it joins another: they
+ * were a way to the item it left.
  */
-function handleEdgeReconnect({ edge, connection }: { edge: any; connection: any }) {
-  const wbEdge = store.currentBoardData.value?.edges.find((e: WBEdge) => e.id === edge.id);
-  if (!wbEdge || !connection?.source || !connection?.target) return;
+function moveEdgeEnd(edgeId: string, which: 'source' | 'target', nodeId: string, at: LineEnd | null) {
+  const board = store.currentBoardData.value;
+  const wbEdge = board?.edges.find((e: WBEdge) => e.id === edgeId);
+  const node = board?.nodes.find((n: WBNode) => n.id === nodeId);
+  if (!wbEdge || !node || (!at && wbEdge[which] !== nodeId)) return;
+  const key = which === 'source' ? 'sourceAt' : 'targetAt';
   store.pushUndoState();
-  wbEdge.source = connection.source;
-  wbEdge.target = connection.target;
-  wbEdge.sourceHandle = connection.sourceHandle ?? undefined;
-  wbEdge.targetHandle = connection.targetHandle ?? undefined;
+  const { routed: _routed, [key]: _was, ...data } = (wbEdge.data ?? {}) as Record<string, unknown>;
+  if (at) data[key] = at;
+  if (wbEdge[which] !== nodeId) {
+    wbEdge[which] = nodeId;
+    wbEdge[which === 'source' ? 'sourceHandle' : 'targetHandle'] = handleFor(node.type, at!.side, which);
+    delete data.waypoints;
+  }
+  wbEdge.data = data;
   stampElement(wbEdge);
   syncToVueFlow();
   scheduleSave();
-  // A line the router drew is routed to where it now goes; its bends and
-  // ends were a way to the box it left.
-  if (wbEdge.data?.routed) void tidyLines([wbEdge.id], { asStep: false });
 }
+provide('moveEdgeEnd', moveEdgeEnd);
 
 const { getNodes: allCanvasNodes } = useVueFlow({ id: 'whiteboard-flow' });
 const guides = useSmartGuides({
@@ -3361,8 +3370,7 @@ defineExpose({ openBoardById, currentBoardId: store.currentBoardId, refreshBoard
           @connect="handleConnect"
           @selection-end="handleSelectionEnd"
           @pane-ready="handlePaneReady"
-          :edges-updatable="store.activeTool.value === 'select'"
-          @edge-update="handleEdgeReconnect"
+          :edges-updatable="false"
           @nodes-change="handleNodesChange"
           @edges-change="handleEdgesChange"
           @dragover.prevent="handleDragOver"

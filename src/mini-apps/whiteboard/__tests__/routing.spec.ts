@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SIBLING_GAP, anchor, anchorAt, lineEndOf, orthogonalRoute, roundedPath, siblingsOf, sidesFacing, spreadAt, squareThrough, stepThrough, type Point } from '../routing';
+import { SIBLING_GAP, anchor, anchorAt, endNear, lineEndOf, orthogonalRoute, roundedPath, siblingsOf, sidesFacing, spreadAt, squareThrough, stepThrough, type Point } from '../routing';
 import type { Box } from '../inkLayer';
 
 const box = (x: number, y: number, width = 100, height = 60): Box => ({ x, y, width, height });
@@ -164,5 +164,32 @@ describe('several lines between the same two things', () => {
     const backEnd = anchorAt(a, backFacing.to, spreadAt(a.height, back.index, back.count));
     expect(goStart.x).toBe(backEnd.x);
     expect(goStart.y).not.toBe(backEnd.y);
+  });
+});
+
+describe('an end dragged to a place on an item', () => {
+  const b = box(100, 100, 200, 100);
+
+  it('goes to the nearest place on the outline, from inside or out', () => {
+    expect(endNear(b, { x: 150, y: 90 })).toEqual({ side: 'top', t: 0.25 });
+    expect(endNear(b, { x: 290, y: 180 })).toEqual({ side: 'right', t: 0.8 });
+    expect(endNear(b, { x: 160, y: 260 })).toEqual({ side: 'bottom', t: 0.3 });
+  });
+
+  it('stays on the side past a corner', () => {
+    expect(endNear(b, { x: 50, y: 40 })).toEqual({ side: 'top', t: 0 });
+  });
+
+  it('is pulled to the middle or a quarter when near one', () => {
+    expect(endNear(b, { x: 205, y: 90 }, undefined, 8)).toEqual({ side: 'top', t: 0.5 });
+    expect(endNear(b, { x: 215, y: 90 }, undefined, 8)).toEqual({ side: 'top', t: 0.575 });
+  });
+
+  it('meets a shape only where its outline is', () => {
+    // A diamond: touched at the middle of each side, nowhere else.
+    expect(endNear(b, { x: 240, y: 80 }, {})).toEqual({ side: 'top', t: 0.5 });
+    expect(endNear(b, { x: 280, y: 90 }, {})).toEqual({ side: 'right', t: 0.5 });
+    // A shape whose top runs from a fifth to four fifths of the way across.
+    expect(endNear(b, { x: 110, y: 90 }, { top: [0.2, 0.8] })).toEqual({ side: 'top', t: 0.2 });
   });
 });

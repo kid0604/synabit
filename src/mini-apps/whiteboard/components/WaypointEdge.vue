@@ -5,7 +5,8 @@ import * as d3 from 'd3';
 import { markerUrl } from '../edgeMarkers';
 import { paint } from '../ink';
 import { EDGE_GREY } from '../composables/useNodeOperations';
-import { anchorAt, lineEndOf, orthogonalRoute, roundedPath, siblingsOf, sidesFacing, spreadAt, squareThrough, type Side } from '../routing';
+import { CONNECTABLE, anchorAt, endNear, lineEndOf, orthogonalRoute, roundedPath, siblingsOf, sidesFacing, spreadAt, squareThrough, type LineEnd, type Side } from '../routing';
+import { reachOf } from '../autoRoute';
 import type { Box } from '../inkLayer';
 
 const props = defineProps<{
@@ -27,7 +28,7 @@ const props = defineProps<{
   targetNode?: any;
 }>();
 
-const { screenToFlowCoordinate, getNodes, getEdges } = useVueFlow();
+const { screenToFlowCoordinate, getNodes, getEdges, viewport } = useVueFlow();
 
 /** A canvas item's box as drawn, or null before it has been measured. */
 function boxOf(n: any): Box | null {
@@ -52,11 +53,23 @@ const following = computed(() => !!props.data?.routed && !!(props.sourceNode?.dr
  * (`sourceAt`/`targetAt`, see `lineEndOf`), or else its handle — the middle of
  * the side it was drawn from.
  */
-const sourceAt = computed(() => (following.value ? null : lineEndOf(props.data?.sourceAt)));
-const targetAt = computed(() => (following.value ? null : lineEndOf(props.data?.targetAt)));
-const fixedEnd = (which: 'source' | 'target'): { x: number; y: number; side: Side } => {
+const sourceAt = computed(() => (endDrag.value?.which === 'source' ? endDrag.value.at : following.value ? null : lineEndOf(props.data?.sourceAt)));
+const targetAt = computed(() => (endDrag.value?.which === 'target' ? endDrag.value.at : following.value ? null : lineEndOf(props.data?.targetAt)));
+
+/**
+ * An end being dragged (`startDragEnd`): the item it is over and its place
+ * on that item's outline, drawn until it is let go and the line says so.
+ */
+type End = 'source' | 'target';
+const endDrag = ref<{ which: End; nodeId: string; box: Box; at: LineEnd; moved: boolean } | null>(null);
+
+/** The box an end is on: the one it is being dragged over, or its own item's. */
+const endBox = (which: End): Box | null =>
+  endDrag.value?.which === which ? endDrag.value.box : boxOf(which === 'source' ? props.sourceNode : props.targetNode);
+
+const fixedEnd = (which: End): { x: number; y: number; side: Side } => {
   const at = which === 'source' ? sourceAt.value : targetAt.value;
-  const box = boxOf(which === 'source' ? props.sourceNode : props.targetNode);
+  const box = endBox(which);
   if (at && box) return { ...anchorAt(box, at.side, at.t), side: at.side };
   return which === 'source'
     ? { x: props.sourceX, y: props.sourceY, side: props.sourcePosition as Side }
@@ -70,8 +83,8 @@ const fixedEnd = (which: 'source' | 'target'): { x: number; y: number; side: Sid
  */
 const autoEnds = computed(() => {
   if (!following.value && (props.data?.sides !== 'auto' || localWaypoints.value.length)) return null;
-  const a = boxOf(props.sourceNode);
-  const b = boxOf(props.targetNode);
+  const a = endBox('source');
+  const b = endBox('target');
   if (!a || !b) return null;
   const facing = sidesFacing(a, b);
   const from = sourceAt.value?.side ?? facing.from;
@@ -347,6 +360,111 @@ function removeWaypoint(index: number) {
     updateEdgeWaypoints(props.id, waypoints);
   }
 }
+// ─── Its ends, dragged along an item's outline or onto another ───
+
+/**
+ * Where a line meets its items, moved by hand: select the line and drag
+ * either end — along its item's outline to the place it should meet it, or
+ * onto another item to join that one instead. A double-click lets the end
+ * choose its own place again. What the board does with it is `moveEdgeEnd`
+ * (WhiteboardApp.vue); a board that offers none has no ends to drag.
+ */
+const moveEdgeEnd = inject<((id: string, which: End, nodeId: string, at: LineEnd | null) => void) | null>('moveEdgeEnd', null);
+
+const ownNode = (which: End) => (which === 'source' ? props.sourceNode : props.targetNode);
+
+/** The line from a mind-map item to its branch: the tree's, and moved with it. */
+const branchLine = computed(() => props.sourceNode?.type === 'mindmap' && props.targetNode?.type === 'mindmap' && !props.data?.relation);
+const endsMovable = computed(() => !!moveEdgeEnd && !branchLine.value);
+
+/** Where the line's ends are drawn: where the handles to drag them go. */
+const drawnEnds = computed(() => {
+  const ends = autoEnds.value;
+  if (ends) return { source: ends.s, target: ends.t };
+  return { source: fixedEnd('source'), target: fixedEnd('target') };
+});
+
+/** Whether an end says where it is, or chooses. */
+const pinned = (which: End) => !!lineEndOf(which === 'source' ? props.data?.sourceAt : props.data?.targetAt);
+
+/** How near, on screen, an end is pulled to the middle or a quarter of a side. */
+const SNAP_PX = 8;
+/**
+ * How far past its own item's outline, on screen, an end stays on that item.
+ * Further out, the item under the pointer takes it — the smallest, so a box
+ * in a frame is joined rather than the frame.
+ */
+const OWN_PX = 24;
+const OVER_PX = 8;
+
+interface Target { id: string; box: Box; reach?: Partial<Record<Side, [number, number]>> }
+const targetOf = (n: any): Target | null => {
+  const box = boxOf(n);
+  return box ? { id: n.id, box, reach: n.type === 'shape' ? reachOf(n.data?.shapeType) : undefined } : null;
+};
+const near = (b: Box, p: { x: number; y: number }, pad: number) =>
+  p.x >= b.x - pad && p.x <= b.x + b.width + pad && p.y >= b.y - pad && p.y <= b.y + b.height + pad;
+
+/** The item an end dragged to this point would join. */
+function itemFor(which: End, p: { x: number; y: number }, zoom: number): Target | null {
+  const own = targetOf(ownNode(which));
+  if (own && near(own.box, p, OWN_PX / zoom)) return own;
+  const other = ownNode(which === 'source' ? 'target' : 'source')?.id;
+  let best: Target | null = null;
+  for (const n of getNodes.value) {
+    if (!CONNECTABLE.has(n.type) || n.hidden || n.id === other) continue;
+    const item = targetOf(n);
+    if (!item || !near(item.box, p, OVER_PX / zoom)) continue;
+    if (!best || item.box.width * item.box.height < best.box.width * best.box.height) best = item;
+  }
+  return best ?? own;
+}
+
+function startDragEnd(which: End, e: PointerEvent) {
+  const own = targetOf(ownNode(which));
+  if (!own || !moveEdgeEnd) return;
+  (e.currentTarget as Element | null)?.setPointerCapture?.(e.pointerId);
+  const from = { x: e.clientX, y: e.clientY };
+  const now = which === 'source' ? sourceAt.value : targetAt.value;
+  endDrag.value = { which, nodeId: own.id, box: own.box, at: now ?? endNear(own.box, drawnEnds.value[which]), moved: false };
+
+  const onMove = (ev: PointerEvent) => {
+    const drag = endDrag.value;
+    if (!drag) return;
+    // A click, or the start of a double-click, is not a move.
+    if (!drag.moved && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 3) return;
+    const zoom = viewport.value.zoom || 1;
+    const p = screenToFlowCoordinate({ x: ev.clientX, y: ev.clientY });
+    const item = itemFor(which, p, zoom) ?? own;
+    endDrag.value = { which, nodeId: item.id, box: item.box, at: endNear(item.box, p, item.reach, SNAP_PX / zoom), moved: true };
+  };
+  const stop = (commit: boolean) => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    window.removeEventListener('keydown', onKey, true);
+    const drag = endDrag.value;
+    if (commit && drag?.moved) moveEdgeEnd(props.id, which, drag.nodeId, drag.at);
+    endDrag.value = null;
+  };
+  const onUp = () => stop(true);
+  const onCancel = () => stop(false);
+  const onKey = (ev: KeyboardEvent) => {
+    if (ev.key !== 'Escape') return;
+    ev.stopPropagation();
+    stop(false);
+  };
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onCancel);
+  window.addEventListener('keydown', onKey, true);
+}
+
+/** An end let go of: it chooses its own place again. */
+function freeEnd(which: End) {
+  const own = ownNode(which);
+  if (own && moveEdgeEnd && pinned(which)) moveEdgeEnd(props.id, which, own.id, null);
+}
 </script>
 
 <template>
@@ -370,6 +488,21 @@ function removeWaypoint(index: number) {
       {{ label || data?.label }}
     </div>
   </EdgeLabelRenderer>
+
+  <g v-if="endDrag?.moved && endDrag.nodeId !== ownNode(endDrag.which)?.id">
+    <!-- The item the dragged end will join. -->
+    <rect
+      :x="endDrag.box.x - 3"
+      :y="endDrag.box.y - 3"
+      :width="endDrag.box.width + 6"
+      :height="endDrag.box.height + 6"
+      rx="6"
+      fill="none"
+      stroke-width="2"
+      stroke-dasharray="4 3"
+      style="pointer-events: none; stroke: var(--wb-selection, var(--color-accent))"
+    />
+  </g>
 
   <g v-if="selected">
     <!-- Invisible thick path to allow double clicking to add waypoints -->
@@ -404,6 +537,34 @@ function removeWaypoint(index: number) {
       @pointerdown.stop.prevent="(e: PointerEvent) => startDragWaypoint(index, e)"
       @dblclick.stop.prevent="removeWaypoint(index)"
     />
+    <!-- Its two ends: filled where the end says its place, open where it chooses. -->
+    <template v-if="endsMovable">
+      <g v-for="which in (['source', 'target'] as const)" :key="which" class="nodrag nopan wb-line-end" :data-line-end="which">
+        <circle
+          :cx="drawnEnds[which].x"
+          :cy="drawnEnds[which].y"
+          r="5"
+          stroke-width="2"
+          :style="{
+            pointerEvents: 'none',
+            fill: pinned(which) ? 'var(--wb-selection, var(--color-accent))' : 'var(--wb-paper, #fff)',
+            stroke: 'var(--wb-selection, var(--color-accent))',
+          }"
+        />
+        <circle
+          :cx="drawnEnds[which].x"
+          :cy="drawnEnds[which].y"
+          r="12"
+          fill="rgba(0,0,0,0)"
+          class="cursor-move"
+          style="pointer-events: all;"
+          @pointerdown.stop.prevent="(e: PointerEvent) => startDragEnd(which, e)"
+          @dblclick.stop.prevent="freeEnd(which)"
+        >
+          <title>{{ $t('whiteboard.connect.end_hint') }}</title>
+        </circle>
+      </g>
+    </template>
   </g>
 </template>
 
