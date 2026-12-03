@@ -8481,7 +8481,7 @@ dependencies = [
 
 [[package]]
 name = "synabit"
-version = "0.9.44"
+version = "0.9.45"
 dependencies = [
  "aes 0.8.4",
  "ammonia",
