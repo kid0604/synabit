@@ -1874,7 +1874,7 @@ pub fn get_tool_definitions() -> Vec<ToolDefinition> {
                     "properties": {
                         "amount": { "type": "number", "description": "Positive, in the units get_transactions shows." },
                         "type": { "type": "string", "enum": ["income", "expense", "transfer"], "description": "Defaults to expense" },
-                        "category": { "type": "string", "description": "One the user already uses." },
+                        "category": { "type": "string", "description": "One of expense_categories or income_categories from get_finance_summary, exactly as written — the user's own, in whatever language they are. Anything else is refused." },
                         "account": { "type": "string", "description": "Defaults to the first account." },
                         "note": { "type": "string", "description": "What it was for." },
                         "date": { "type": "string", "description": "YYYY-MM-DD. Defaults to today." }
@@ -2015,6 +2015,22 @@ fn phase_f_definitions() -> Vec<ToolDefinition> {
                         "note": { "type": "string" },
                         "date": { "type": "string", "description": "YYYY-MM-DD. A new month moves it." },
                         "restore": { "type": "boolean", "description": "Bring back a deleted one." }
+                    }
+                }),
+            },
+        },
+        ToolDefinition {
+            tool_type: "function".to_string(),
+            function: FunctionDefinition {
+                name: "record_debt_payment".to_string(),
+                description: "Record money paid back on a debt in Finance — somebody returning what the user lent them, or the user paying back what they borrowed: \"MDP trả tiền rồi\", \"trả Lan 300k\". Does what the Finance app's repayment does: raises the debt's paid amount, closes it once paid in full, and records the money as a transaction (Debt Collection or Debt Repayment) on the debt's account. With no amount, the whole of what is still owed. With no matching open debt, the reply lists the open ones.".to_string(),
+                parameters: serde_json::json!({
+                    "type": "object",
+                    "required": ["debt"],
+                    "properties": {
+                        "debt": { "type": "string", "description": "The debt's id, or the person's name as the debt has it." },
+                        "amount": { "type": "number", "description": "How much, in the units get_transactions shows. Leave out for all that is still owed." },
+                        "date": { "type": "string", "description": "YYYY-MM-DD. Defaults to today." }
                     }
                 }),
             },
@@ -2248,6 +2264,7 @@ pub fn execute_tool<R: tauri::Runtime>(
             with_table_of_transactions(ctx, args, listed)
         }
         "create_transaction" => tool_create_transaction(ctx, args),
+        "record_debt_payment" => tool_record_debt_payment(ctx, args),
         "update_transaction" => tool_update_transaction(ctx, args),
         "delete_transaction" => tool_delete_transaction(ctx, args),
         "read_spreadsheet" => tool_read_spreadsheet(ctx, args),
@@ -5157,6 +5174,106 @@ fn shrink_once(value: &mut Value, excess: usize) -> bool {
 //  FINANCE TOOL IMPLEMENTATIONS
 // ═══════════════════════════════════════════════════════════════
 
+/// The Finance app's own categories for a vault that has not stored any,
+/// as `src/mini-apps/finance/types.ts` lists them — system ones included.
+/// A test reads that file and fails when the two lists part.
+const DEFAULT_EXPENSE_CATEGORIES: &[&str] = &[
+    "Food & Dining", "Transportation", "Bills & Utilities", "Housing", "Gifts & Donations", "Health & Medical",
+    "Clothing", "Entertainment", "Education", "Family & Kids", "Investment", "Insurance", "Lending", "Debt Repayment",
+    "Other Expense",
+];
+const DEFAULT_INCOME_CATEGORIES: &[&str] = &[
+    "Salary", "Bonus", "Allowance", "Savings Interest", "Investment Return", "Gift", "Business", "Freelance",
+    "Borrowing", "Debt Collection", "Other Income",
+];
+
+/// The categories the person files money under, as `(id, name)`: what Finance
+/// shows them, which is what their budgets and reports are counted by.
+///
+/// Stored ones when the config has any, else the app's defaults — the same
+/// fallback `FinanceApp.vue` makes. For expenses, also every category a budget
+/// names: those are the person's words for where money goes, even one the
+/// list has since lost.
+///
+/// This used to read only the stored lists, and a vault that never stored any
+/// — this one, set up with the defaults — told Syn there were no categories.
+/// So from 2026-11 every expense recorded over Telegram went under a name Syn
+/// made up ("Ăn uống", "Đi lại"), none of which any budget counts: two
+/// months of food and transport the budget screen did not see.
+pub fn finance_categories(config: &Value, kind: &str) -> Vec<(String, String)> {
+    let (key, defaults) = if kind == "income" {
+        ("incomeCategories", DEFAULT_INCOME_CATEGORIES)
+    } else {
+        ("expenseCategories", DEFAULT_EXPENSE_CATEGORIES)
+    };
+    let stored: Vec<(String, String)> = config
+        .get(key)
+        .and_then(Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|e| match e {
+                    Value::String(s) if !s.trim().is_empty() => Some((s.clone(), s.clone())),
+                    Value::Object(o) => {
+                        let id = o.get("id").and_then(Value::as_str).filter(|s| !s.is_empty())?;
+                        let name = o.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()).unwrap_or(id);
+                        Some((id.to_string(), name.to_string()))
+                    }
+                    _ => None,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut out = if stored.is_empty() {
+        defaults.iter().map(|d| (d.to_string(), d.to_string())).collect()
+    } else {
+        stored
+    };
+    // The ledger's own, which Finance keeps on screen whatever is stored: a
+    // debt's repayment is filed under them.
+    let system: &[&str] = if kind == "income" { &["Borrowing", "Debt Collection"] } else { &["Lending", "Debt Repayment"] };
+    for c in system {
+        if !out.iter().any(|(id, _)| id == c) {
+            out.push((c.to_string(), c.to_string()));
+        }
+    }
+    if kind != "income" {
+        let budgeted = config
+            .get("budgets")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|b| b.get("items").and_then(Value::as_array))
+            .flatten()
+            .filter_map(|i| i.get("categories").and_then(Value::as_array))
+            .flatten()
+            .filter_map(Value::as_str);
+        for c in budgeted {
+            if !out.iter().any(|(id, _)| id == c) {
+                out.push((c.to_string(), c.to_string()));
+            }
+        }
+    }
+    out
+}
+
+/// The category to store for what the model asked: the id of the one it
+/// names, by id or name, case aside. `Err` carries the reply for the model:
+/// the list to pick from, since a made-up category is counted by no budget.
+fn category_for(config: &Value, kinds: &[&str], asked: &str) -> Result<String, Value> {
+    let asked = asked.trim();
+    let known: Vec<(String, String)> = kinds.iter().flat_map(|k| finance_categories(config, k)).collect();
+    let low = asked.to_lowercase();
+    if let Some((id, _)) = known.iter().find(|(id, name)| id.to_lowercase() == low || name.to_lowercase() == low) {
+        return Ok(id.clone());
+    }
+    let names: Vec<&str> = known.iter().map(|(_, name)| name.as_str()).collect();
+    Err(serde_json::json!({
+        "error": format!("'{asked}' is not one of the user's categories, and a category they do not have is counted by none of their budgets."),
+        "categories": names,
+        "hint": "Call again with the closest of these, exactly as written — they are the user's own, whatever language the conversation is in. Use the Other category only when nothing else fits.",
+    }))
+}
+
 /// 16. get_finance_summary — Overview of user's financial state
 fn tool_get_finance_summary(db: &DbBridge) -> AppResult<String> {
     // Read the Finance Config node
@@ -5169,24 +5286,9 @@ fn tool_get_finance_summary(db: &DbBridge) -> AppResult<String> {
                 .get("accounts")
                 .cloned()
                 .unwrap_or(serde_json::json!([]));
-            let income_cats = meta
-                .get("incomeCategories")
-                .and_then(|v| v.as_array())
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|v| v.as_str().map(String::from))
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
-            let expense_cats = meta
-                .get("expenseCategories")
-                .and_then(|v| v.as_array())
-                .map(|arr| {
-                    arr.iter()
-                        .filter_map(|v| v.as_str().map(String::from))
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
+            let names = |kind: &str| finance_categories(meta, kind).into_iter().map(|(_, name)| name).collect::<Vec<_>>();
+            let income_cats = names("income");
+            let expense_cats = names("expense");
             let currency = meta
                 .get("currency")
                 .and_then(|v| v.as_str())
@@ -5648,6 +5750,13 @@ fn tool_create_transaction<R: tauri::Runtime>(
         }
     };
 
+    // One of the person's own categories, or nothing is written.
+    let category = match category_for(config_meta, &[tx_type], category) {
+        Ok(id) => id,
+        Err(refused) => return Ok(refused.to_string()),
+    };
+    let category = category.as_str();
+
     // Determine account_id. The declaration has always called it `account`
     // and this used to read only `account_id`, so every account the model
     // named was ignored for the first one. Both are read.
@@ -5688,7 +5797,7 @@ fn tool_create_transaction<R: tauri::Runtime>(
     );
 
     // Build the transaction object (matches frontend Transaction interface exactly)
-    let transaction = serde_json::json!({
+    let mut transaction = serde_json::json!({
         "id": tx_id,
         "type": tx_type,
         "amount": amount,
@@ -5697,6 +5806,10 @@ fn tool_create_transaction<R: tauri::Runtime>(
         "date": format!("{}T00:00:00", date_str),
         "note": note
     });
+    // Set by `record_debt_payment`, as the Finance app's repayment sets it.
+    if let Some(debt) = args.get("debt_id").and_then(Value::as_str) {
+        transaction["debtId"] = Value::from(debt);
+    }
 
     // The month, as the Finance app keeps it.
     //
@@ -5921,6 +6034,129 @@ fn rows_of(meta: &serde_json::Map<String, Value>, key: &str) -> Vec<Value> {
 }
 
 /// Write only the keys given; `write_node_inner` folds them into the rest.
+/// Money paid back on a debt, the way `DebtRepaymentModal.vue` records it:
+/// the debt's `paidAmount` raised and closed once whole, and a transaction on
+/// its account carrying `debtId`.
+///
+/// The transaction goes first and through `create_transaction`, which knows
+/// the month files: if it is refused, the debt is left as it was.
+fn tool_record_debt_payment<R: tauri::Runtime>(ctx: &ToolContext<R>, args: &Value) -> AppResult<String> {
+    const DEBTS: &str = "Finance/Debts.json";
+    let asked = args
+        .get("debt")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| AppError::General("Missing required parameter: debt".into()))?;
+    let (abs, meta) = month_on_disk(ctx, DEBTS)?;
+    if !abs.exists() {
+        return Ok(serde_json::json!({ "error": "There are no debts in Finance." }).to_string());
+    }
+    let debts = rows_of(&meta, "debts");
+    let num = |d: &Value, k: &str| d.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    let text = |d: &Value, k: &str| d.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+    let open: Vec<&Value> = debts.iter().filter(|d| text(d, "status") != "completed").collect();
+    let low = asked.to_lowercase();
+    let matching: Vec<&Value> = open
+        .iter()
+        .copied()
+        .filter(|d| text(d, "id") == asked || text(d, "person").trim().to_lowercase() == low)
+        .collect();
+    let listed = || -> Vec<Value> {
+        open.iter()
+            .map(|d| serde_json::json!({
+                "id": text(d, "id"),
+                "person": text(d, "person"),
+                "type": text(d, "type"),
+                "still_owed": num(d, "totalAmount") - num(d, "paidAmount"),
+                "since": text(d, "startDate").get(..10).unwrap_or(""),
+            }))
+            .collect()
+    };
+    let debt = match matching.as_slice() {
+        [one] => (*one).clone(),
+        [] => {
+            return Ok(serde_json::json!({ "error": format!("No open debt matches '{asked}'."), "open_debts": listed() }).to_string());
+        }
+        _ => {
+            return Ok(serde_json::json!({ "error": format!("More than one open debt matches '{asked}': pass its id."), "open_debts": listed() }).to_string());
+        }
+    };
+
+    let owed = num(&debt, "totalAmount") - num(&debt, "paidAmount");
+    let amount = args.get("amount").and_then(Value::as_f64).unwrap_or(owed);
+    if amount <= 0.0 || amount > owed {
+        return Ok(serde_json::json!({
+            "error": format!("The amount must be more than 0 and at most what is still owed, {owed}."),
+        })
+        .to_string());
+    }
+    let lent = text(&debt, "type") == "lend";
+    let person = text(&debt, "person");
+    let vietnamese = crate::syn::upkeep::vietnamese_here();
+    let note = match (lent, vietnamese) {
+        (true, true) => format!("Thu nợ từ {person}"),
+        (true, false) => format!("Debt collected from {person}"),
+        (false, true) => format!("Trả nợ {person}"),
+        (false, false) => format!("Debt repaid to {person}"),
+    };
+    let mut tx_args = serde_json::json!({
+        "amount": amount,
+        "type": if lent { "income" } else { "expense" },
+        "category": if lent { "Debt Collection" } else { "Debt Repayment" },
+        "note": note,
+        "debt_id": text(&debt, "id"),
+    });
+    let account = text(&debt, "accountId");
+    if !account.is_empty() {
+        tx_args["account_id"] = Value::from(account);
+    }
+    if let Some(date) = args.get("date").and_then(Value::as_str) {
+        tx_args["date"] = Value::from(date);
+    }
+    let recorded = tool_create_transaction(ctx, &tx_args)?;
+    let recorded_json: Value = serde_json::from_str(&recorded).unwrap_or(Value::Null);
+    if recorded_json.get("success") != Some(&Value::Bool(true)) {
+        return Ok(recorded);
+    }
+
+    let mut paid_now = debt.clone();
+    let paid = num(&debt, "paidAmount") + amount;
+    paid_now["paidAmount"] = if paid.fract() == 0.0 { Value::from(paid as i64) } else { Value::from(paid) };
+    let closed = paid >= num(&debt, "totalAmount");
+    if closed {
+        paid_now["status"] = Value::from("completed");
+    }
+    let rows = crate::commands::finance::apply_row_changes(&debts, std::slice::from_ref(&paid_now), &[]);
+    let mut changes = serde_json::Map::new();
+    changes.insert("debts".into(), Value::Array(rows));
+    let title = lock(ctx)?.get_node(DEBTS)?.map(|n| n.title).unwrap_or_else(|| "Debts".into());
+    crate::commands::nodes::write_node_inner(
+        ctx.app,
+        ctx.db,
+        ctx.vault_path.to_string(),
+        DEBTS.to_string(),
+        title,
+        "finance_debts".to_string(),
+        Value::Object(changes),
+        Some(String::new()),
+    )?;
+    announce(ctx, "node:updated", "finance_debts");
+
+    Ok(serde_json::json!({
+        "success": true,
+        "debt": text(&debt, "id"),
+        "person": person,
+        "paid": amount,
+        "still_owed": owed - amount,
+        "closed": closed,
+        "transaction": recorded_json.get("id"),
+        "before": debt,
+        "undo": "update_transaction can delete the transaction; the debt's paid amount was raised by this amount.",
+    })
+    .to_string())
+}
+
 fn write_month<R: tauri::Runtime>(
     ctx: &ToolContext<R>,
     rel_path: &str,
@@ -6005,6 +6241,13 @@ fn tool_update_transaction<R: tauri::Runtime>(ctx: &ToolContext<R>, args: &Value
         changed.push("type");
     }
     if let Some(category) = args.get("category").and_then(Value::as_str).map(str::trim).filter(|c| !c.is_empty()) {
+        // Moving a transaction to a category the person has: the one way to
+        // put right what was filed under a made-up one. See `finance_categories`.
+        let config = lock(ctx)?.get_node("Finance/Config.json")?.map(|c| c.properties).unwrap_or(Value::Null);
+        let category = match category_for(&config, &["expense", "income"], category) {
+            Ok(id) => id,
+            Err(refused) => return Ok(refused.to_string()),
+        };
         fields.insert("category".into(), Value::from(category));
         changed.push("category");
     }
@@ -7390,6 +7633,7 @@ mod tests {
             "search_finance",
             "get_transactions",
             "create_transaction",
+            "record_debt_payment",
             "update_transaction",
             "delete_transaction",
             // A spreadsheet is a file, not a node, and its cells are not in
@@ -8864,6 +9108,44 @@ mod tests {
             .unwrap_or_default()
     }
 
+    /// "MDP trả tiền rồi": the debt closes and the money arrives, as the
+    /// Finance app's repayment does it.
+    #[test]
+    fn a_debt_paid_back_closes_and_the_money_is_recorded() {
+        let (_holder, vault_path, app) = phase_f_vault();
+        let handle = app.handle().clone();
+        let state = handle.state::<crate::db::DbState>();
+        let write = |rel: &str, title: &str, kind: &str, props: serde_json::Value| {
+            crate::commands::nodes::write_node_inner(&handle, &state, vault_path.clone(), rel.into(), title.into(), kind.into(), props, Some(String::new()))
+                .expect("written");
+        };
+        write("Finance/Config.json", "Finance", "finance_config", serde_json::json!({ "financeSchema": 2, "currency": "VND", "accounts": [{ "id": "acc-1", "name": "TCB" }] }));
+        write("Finance/Debts.json", "Debts", "finance_debts", serde_json::json!({ "financeSchema": 2, "debts": [
+            { "id": "d1", "type": "lend", "person": "MDP", "totalAmount": 808000, "paidAmount": 0, "startDate": "2026-06-05T16:17:56.000Z", "accountId": "acc-1", "note": "", "status": "active" }
+        ]}));
+
+        let nobody = call_as(&handle, &vault_path, None, "record_debt_payment", serde_json::json!({ "debt": "Lan" }));
+        assert!(nobody["error"].is_string() && nobody["open_debts"][0]["person"] == "MDP", "{nobody}");
+
+        let part = call_as(&handle, &vault_path, None, "record_debt_payment", serde_json::json!({ "debt": "mdp", "amount": 300000, "date": "2026-12-02" }));
+        assert_eq!(part["success"], true, "{part}");
+        assert_eq!(part["still_owed"], 508000.0);
+        assert_eq!(part["closed"], false);
+
+        let rest = call_as(&handle, &vault_path, None, "record_debt_payment", serde_json::json!({ "debt": "d1", "date": "2026-12-02" }));
+        assert_eq!(rest["closed"], true, "{rest}");
+        let debts: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(std::path::Path::new(&vault_path).join("Finance/Debts.json")).unwrap()).unwrap();
+        assert_eq!(debts["metadata"]["debts"][0]["paidAmount"], 808000);
+        assert_eq!(debts["metadata"]["debts"][0]["status"], "completed");
+        let month = month_on_disk_for_test(&vault_path, "2026-12");
+        let rows = month["transactions"].as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        assert!(rows.iter().all(|r| r["category"] == "Debt Collection" && r["type"] == "income" && r["debtId"] == "d1"), "{rows:?}");
+
+        let again = call_as(&handle, &vault_path, None, "record_debt_payment", serde_json::json!({ "debt": "MDP" }));
+        assert!(again["error"].is_string(), "a closed debt is not paid twice: {again}");
+    }
+
     /// Recording a transaction keeps the month what it was: its unit marker,
     /// its other rows and their fields. It used to rewrite the month from its
     /// transactions alone, dropping `financeSchema`, and Finance then read
@@ -8887,7 +9169,7 @@ mod tests {
         .expect("config");
 
         let made = call_as(&handle, &vault_path, None, "create_transaction", serde_json::json!({
-            "amount": 32000, "category": "Cà phê", "date": "2026-09-10", "account": "acc-1"
+            "amount": 32000, "category": "Food & Dining", "date": "2026-09-10", "account": "acc-1"
         }));
         assert_eq!(made["success"], true, "{made}");
 
@@ -8899,13 +9181,13 @@ mod tests {
 
         // A fraction is the currency's own units, not the month's: refused.
         let fraction = call_as(&handle, &vault_path, None, "create_transaction", serde_json::json!({
-            "amount": 12.5, "category": "Cà phê", "date": "2026-09-11"
+            "amount": 12.5, "category": "Food & Dining", "date": "2026-09-11"
         }));
         assert!(fraction["error"].as_str().is_some_and(|e| e.contains("smallest unit")), "{fraction}");
 
         // A new month is made the way Finance makes one: stamped.
         let fresh = call_as(&handle, &vault_path, None, "create_transaction", serde_json::json!({
-            "amount": 50000, "category": "Ăn trưa", "date": "2026-10-02"
+            "amount": 50000, "category": "Food & Dining", "date": "2026-10-02"
         }));
         assert_eq!(fresh["success"], true, "{fresh}");
         assert_eq!(month_on_disk_for_test(&vault_path, "2026-10")["financeSchema"], 2);
@@ -9196,3 +9478,73 @@ mod tests {
 }
 
 
+
+#[cfg(test)]
+mod finance_category_tests {
+    use super::{category_for, finance_categories, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES};
+    use serde_json::{json, Value};
+
+    /// This vault: accounts and budgets, no stored categories.
+    fn this_vault() -> Value {
+        json!({
+            "accounts": [{ "id": "acc-1", "name": "TCB" }],
+            "budgets": [{ "id": "b", "items": [
+                { "name": "Food & Dining", "categories": ["Food & Dining", "Grocery"] },
+                { "name": "Work", "categories": ["Work Tools"] }
+            ]}]
+        })
+    }
+
+    #[test]
+    fn no_stored_categories_means_the_apps_defaults_and_what_budgets_name() {
+        let ids: Vec<String> = finance_categories(&this_vault(), "expense").into_iter().map(|(id, _)| id).collect();
+        assert!(ids.contains(&"Food & Dining".to_string()) && ids.contains(&"Transportation".to_string()), "{ids:?}");
+        assert!(ids.contains(&"Grocery".to_string()) && ids.contains(&"Work Tools".to_string()), "a budget's own words: {ids:?}");
+        assert_eq!(finance_categories(&this_vault(), "income").len(), DEFAULT_INCOME_CATEGORIES.len());
+    }
+
+    #[test]
+    fn stored_categories_win_and_are_kept_by_id() {
+        let config = json!({ "expenseCategories": [{ "id": "cat-an", "name": "Ăn uống" }, "Đi lại"] });
+        let kept = finance_categories(&config, "expense");
+        assert_eq!(kept[..2], [("cat-an".to_string(), "Ăn uống".to_string()), ("Đi lại".to_string(), "Đi lại".to_string())]);
+        assert!(kept.iter().any(|(id, _)| id == "Debt Repayment"), "the ledger's own are always there: {kept:?}");
+        assert_eq!(category_for(&config, &["expense"], "ăn uống"), Ok("cat-an".to_string()), "by name, case aside, stored by id");
+    }
+
+    /// The failure of 2026-11: "Ăn uống" in a vault whose categories are
+    /// English was written, and no budget counted it.
+    #[test]
+    fn a_made_up_category_is_refused_with_the_list() {
+        let refused = category_for(&this_vault(), &["expense"], "Ăn uống").unwrap_err();
+        assert!(refused["error"].as_str().unwrap().contains("Ăn uống"));
+        let offered: Vec<&str> = refused["categories"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        assert!(offered.contains(&"Food & Dining"), "{offered:?}");
+        assert_eq!(category_for(&this_vault(), &["expense"], "food & dining"), Ok("Food & Dining".to_string()));
+    }
+
+    /// The lists here are the app's, and stay so.
+    #[test]
+    fn the_defaults_are_the_finance_apps() {
+        let source = std::fs::read_to_string("../src/mini-apps/finance/types.ts").expect("the finance types are readable from src-tauri");
+        let list = |name: &str| -> Vec<String> {
+            let line = source.lines().find(|l| l.contains(&format!("export const {name} ="))).unwrap_or_else(|| panic!("{name} is declared"));
+            let mut out = Vec::new();
+            for part in line.split('[').nth(1).unwrap().split(']').next().unwrap().split(',') {
+                let part = part.trim();
+                if let Some(spread) = part.strip_prefix("...") {
+                    out.extend(list_of(&source, spread));
+                } else if !part.is_empty() {
+                    out.push(part.trim_matches('\'').to_string());
+                }
+            }
+            out
+        };
+        fn list_of(source: &str, name: &str) -> Vec<String> {
+            let line = source.lines().find(|l| l.contains(&format!("export const {name} ="))).unwrap();
+            line.split('[').nth(1).unwrap().split(']').next().unwrap().split(',').map(|p| p.trim().trim_matches('\'').to_string()).filter(|p| !p.is_empty()).collect()
+        }
+        assert_eq!(list("DEFAULT_EXPENSE_CATEGORIES"), DEFAULT_EXPENSE_CATEGORIES.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(list("DEFAULT_INCOME_CATEGORIES"), DEFAULT_INCOME_CATEGORIES.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    }
+}

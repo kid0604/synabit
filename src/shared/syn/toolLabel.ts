@@ -15,7 +15,7 @@ export const LABELLED_TOOLS = [
   'safe_list', 'safe_health', 'safe_request',
   'search_feed_articles', 'read_feed_article', 'update_feed_article', 'search_files',
   'read_file_text', 'get_finance_summary', 'search_finance', 'get_transactions',
-  'create_transaction', 'update_transaction', 'delete_transaction', 'read_spreadsheet',
+  'create_transaction', 'record_debt_payment', 'update_transaction', 'delete_transaction', 'read_spreadsheet',
   'write_spreadsheet', 'remember', 'recall', 'load_skill', 'run_recipe', 'look_back', 'browse',
   'timeline', 'read_board', 'draw_board', 'draw_freely', 'edit_board', 'capture', 'update_plan', 'rename_field',
   'delete_field', 'rename_kind', 'delete_kind', 'delegate', 'delegate_out', 'find_tools', 'table_rows',

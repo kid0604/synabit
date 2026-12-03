@@ -5918,6 +5918,7 @@
     "doing_search_finance": "Searching transactions",
     "doing_get_transactions": "Reading transactions",
     "doing_create_transaction": "Recording a transaction",
+    "doing_record_debt_payment": "Recording a repayment",
     "doing_update_transaction": "Changing a transaction",
     "doing_delete_transaction": "Removing a transaction",
     "doing_read_spreadsheet": "Reading a spreadsheet",

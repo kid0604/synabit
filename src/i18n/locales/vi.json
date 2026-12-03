@@ -5918,6 +5918,7 @@
     "doing_search_finance": "Đang tìm giao dịch",
     "doing_get_transactions": "Đang đọc giao dịch",
     "doing_create_transaction": "Đang ghi một giao dịch",
+    "doing_record_debt_payment": "Đang ghi một khoản trả nợ",
     "doing_update_transaction": "Đang sửa một giao dịch",
     "doing_delete_transaction": "Đang xoá một giao dịch",
     "doing_read_spreadsheet": "Đang đọc một bảng tính",

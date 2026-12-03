@@ -478,6 +478,10 @@ pub static POLICIES: &[Policy] = &[
     // A page saying *you spent 5,000,000* is exactly the forged record taint
     // is for — held, so the person sees the amount and where it came from.
     Policy::write("create_transaction", Home::Finance).telegram().staged().locked_with("finance"),
+    // Money paid back on a debt: the debt's paid amount and a transaction, as
+    // the Finance app's repayment does. Not after reading — a page saying
+    // somebody paid is not the person saying so.
+    Policy::write("record_debt_payment", Home::Finance).telegram().locked_with("finance"),
     Policy::write("update_transaction", Home::Finance)
         .staged()
         .locked_with("finance")
