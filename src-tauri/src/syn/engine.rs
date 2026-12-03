@@ -363,6 +363,48 @@ fn progress<R: tauri::Runtime>(app: &tauri::AppHandle<R>, run: &Run, tool: Optio
     }
 }
 
+/// Something Syn wrote for itself and saved switched off, for the person to
+/// turn on or let go.
+#[derive(Clone, Copy)]
+enum Drafted {
+    Routine,
+    Skill,
+}
+
+/// What the model is told after saving a draft, which is what it then tells
+/// the person.
+///
+/// The card that turns a draft on is drawn under the answer in the app, and
+/// only there. Telegram has no such card, on purpose: from a phone nothing is
+/// switched on that will run or be followed on the computer. On 2026-12-02 a
+/// "nhắc tao ghi chép chi tiêu lúc 9 giờ tối mỗi ngày" sent from Telegram
+/// was saved off, and the model, told the person would turn it on "on a card
+/// under your answer", said so to a chat that had no card. Nothing ran, and
+/// the person believed it would. So away from the app the note says where the
+/// switch really is, and that it has not been pressed.
+fn drafted_note(surface: crate::syn::surface::Surface, what: Drafted) -> &'static str {
+    use crate::syn::surface::Surface;
+    match (surface, what) {
+        (Surface::Telegram, Drafted::Routine) => {
+            "Saved switched OFF, and it stays off: it cannot be turned on from this chat, and no card or button for it comes here. \
+             It will not run — not tonight, not at all — until the person turns it on in Synabit on the computer: on the card under this conversation there, \
+             or in Syn → Routines (Việc định kỳ). Tell them exactly that in one or two lines: what it will do and when once it is on, that it is NOT on yet, \
+             and where to turn it on. Do not say it is set up or will remind them, and do not ask them to press anything here."
+        }
+        (Surface::Telegram, Drafted::Skill) => {
+            "Saved switched OFF, and it stays off: it cannot be kept from this chat, and no card or button for it comes here. \
+             It is not used until the person keeps it in Synabit on the computer, on the card under this conversation there. \
+             Say in one line what you wrote down, that it is not in use yet, and where to keep it. Do not ask them to press anything here."
+        }
+        (_, Drafted::Routine) => {
+            "Saved switched off. The user turns it on, or not, on a card under your answer; it never runs until then. Say in one line what it will do and when."
+        }
+        (_, Drafted::Skill) => {
+            "Saved switched off. The user sees it on a card under your answer and keeps it or not; until then it is not used. Say in one line what you wrote down."
+        }
+    }
+}
+
 /// What the audit line should say beyond the capability, for a call where
 /// that is not enough. See `audit::Entry::detail`.
 fn audit_detail(tool: &str, args: &serde_json::Value) -> Option<String> {
@@ -1710,7 +1752,7 @@ impl SynEngine {
                                 }
                                 serde_json::json!({
                                     "drafted": r.name,
-                                    "note": "Saved switched off. The user turns it on, or not, on a card under your answer; it never runs until then. Say in one line what it will do and when.",
+                                    "note": drafted_note(run.surface, Drafted::Routine),
                                 })
                             }
                         };
@@ -1746,7 +1788,7 @@ impl SynEngine {
                                         }
                                         serde_json::json!({
                                             "drafted": draft.name,
-                                            "note": "Saved switched off. The user sees it on a card under your answer and keeps it or not; until then it is not used. Say in one line what you wrote down.",
+                                            "note": drafted_note(run.surface, Drafted::Skill),
                                         })
                                     }
                                 }
@@ -10622,6 +10664,31 @@ mod driving {
             sink: &StreamSink<'_>,
         ) -> AppResult<ChatReply> {
             self.0.chat_streaming(req, sink).await
+        }
+    }
+}
+
+#[cfg(test)]
+mod drafted_note_tests {
+    use super::{drafted_note, Drafted};
+    use crate::syn::surface::Surface;
+
+    /// The 2026-12-02 failure: from Telegram, a routine was said to be waiting
+    /// on "the card below" in a chat that has no card, and never ran.
+    #[test]
+    fn from_telegram_a_draft_is_said_to_be_off_and_where_to_turn_it_on() {
+        for what in [Drafted::Routine, Drafted::Skill] {
+            let note = drafted_note(Surface::Telegram, what);
+            assert!(note.contains("OFF") && note.contains("on the computer"), "{note}");
+            assert!(!note.contains("card under your answer"), "Telegram has no such card: {note}");
+        }
+        assert!(drafted_note(Surface::Telegram, Drafted::Routine).contains("Routines"));
+    }
+
+    #[test]
+    fn in_the_app_the_card_is_under_the_answer() {
+        for what in [Drafted::Routine, Drafted::Skill] {
+            assert!(drafted_note(Surface::App, what).contains("card under your answer"));
         }
     }
 }

@@ -664,6 +664,16 @@ void listen<{ conversation_id?: string | null; texts: string[] }>('syn-steer-unr
   if (!isRunning(id)) void flushWhenDone(id);
 }).catch((e) => logger.warn('[Syn] Could not listen for words sent late', e));
 
+// Syn ticked, moved or cancelled a task after an answer (`syn::upkeep`). The
+// line is already in the conversation file; this puts it on screen now rather
+// than the next time the conversation is opened.
+void listen<{ conversation_id?: string | null; message: SynMessage }>('syn-upkeep', (event) => {
+  const { conversation_id: id, message } = event.payload ?? {};
+  if (!id || !message || id !== activeConversationId.value) return;
+  if (activeMessages.value.some((m) => m.id === message.id)) return;
+  activeMessages.value.push(message);
+}).catch((e) => logger.warn('[Syn] Could not listen for task upkeep', e));
+
 /** The work here that stopped short and can be carried on. */
 const continuable = ref<{ run_id: string; why: 'ceiling' | 'interrupted'; ceiling?: string | null } | null>(null);
 const refreshContinuable = async (id: string | null) => {
@@ -1497,7 +1507,7 @@ defineExpose({ refresh, fetchNotifications, openConversation, openThread, openSy
                      because the person who has to answer *does it hold when you
                      resize the window* is the person looking at the screen, and
                      making them paste an invoke to find out puts the friction on
-                     the wrong side. See docs/syn-the-pane-2026-09-08.md. -->
+                     the wrong side. See docs/syn/conversation.md §6. -->
                 <button
                   @click="togglePane"
                   class="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors cursor-pointer"

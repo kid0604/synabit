@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { CheckSquare, Calendar, Gift, MessageSquare, ArrowRight, Hourglass, Split, TriangleAlert, Scale } from 'lucide-vue-next';
+import { CheckSquare, Calendar, Gift, MessageSquare, ArrowRight, Hourglass, Split, TriangleAlert, Scale, ClipboardList } from 'lucide-vue-next';
 
 const props = defineProps<{
   notification: any;
@@ -19,6 +19,8 @@ const getIcon = (type: string) => {
   if (type === 'syn_stuck_thread') return Hourglass;
   if (type === 'syn_contradiction') return Split;
   if (type === 'syn_degrading_skill') return TriangleAlert;
+  // The weekly look back, `syn::review`.
+  if (type === 'syn_weekly_review') return ClipboardList;
   return MessageSquare;
 };
 

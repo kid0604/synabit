@@ -267,6 +267,9 @@ fn default_max_tool_iterations() -> u8 {
 fn default_memory_reflection() -> bool {
     true
 }
+fn default_task_upkeep() -> bool {
+    true
+}
 
 fn default_visuals() -> bool {
     true
@@ -499,6 +502,14 @@ pub struct SynSettings {
     /// get it on, like a fresh one.
     #[serde(default = "default_memory_reflection")]
     pub memory_reflection: bool,
+    /// Whether Syn checks each exchange against the person's open tasks and
+    /// ticks, moves or cancels the ones it settles. See `syn::upkeep`.
+    ///
+    /// On by default, for the reason `memory_reflection` is: keeping the list
+    /// without being asked is the point. One extra completion per answered
+    /// message while any task is open, none otherwise.
+    #[serde(default = "default_task_upkeep")]
+    pub task_upkeep: bool,
     /// Whether every prompt carries `syn::family_safe::INSTRUCTION`.
     ///
     /// A setting rather than a line in `SYN.md`, on purpose: `SYN.md` is the
@@ -561,6 +572,7 @@ impl Default for SynSettings {
             include_feeds: true,
             graph_expansion_depth: 1,
             memory_reflection: default_memory_reflection(),
+            task_upkeep: default_task_upkeep(),
             family_safe: false,
             visuals: default_visuals(),
             personality: None,

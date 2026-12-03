@@ -21,6 +21,17 @@
 //! way to make that stop used to be the computer. A task's reminder carries a
 //! button that marks it done through `update_node` — the write Syn's own edits
 //! go through, so `completed_at` is set the way every other writer sets it.
+//!
+//! # A reminder is a question, and stays in the conversation
+//!
+//! A person reminding you asks "đã mua điện thoại cho bố chưa?" and hears
+//! the answer: "rồi", "để mai", "thôi khỏi". The button was the only answer
+//! this understood, because the reminder went to the chat and nowhere else —
+//! Syn never saw it, so "rồi" sent under it was a word with nothing to refer
+//! to. A task's reminder now ends in that question, and once Telegram has it
+//! it is written into the conversation the chat writes into, as something Syn
+//! said. The reply that follows is read with it in front: by the answering
+//! model, and by `syn::upkeep`, which ticks, moves or cancels the task.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -80,6 +91,11 @@ struct Outgoing {
     /// Sent in place of `text` when present. See `queue_answer`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     html: Vec<String>,
+    /// What to write into the chat's conversation once Telegram has it, as
+    /// Syn's: a reminder, or a routine's result — anything a reply sent under
+    /// it would be answering. `None` for what is in that conversation already.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    into_chat: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -122,8 +138,14 @@ pub fn hand_over(app: &AppHandle, due: &[PlannedReminder]) {
                 return;
             }
             for due in due {
+                let mut text = words.reminder(due, is_late(due.trigger_at, now), now);
+                if due.target_type == "task" {
+                    text.push('\n');
+                    text.push_str(words.reminder_ask());
+                }
                 let out = Outgoing {
-                    text: words.reminder(due, is_late(due.trigger_at, now), now),
+                    into_chat: Some(text.clone()),
+                    text,
                     task: (due.target_type == "task").then(|| due.target_id.clone()),
                     kept_at,
                     html: Vec::new(),
@@ -152,8 +174,12 @@ pub fn hand_over(app: &AppHandle, due: &[PlannedReminder]) {
 /// the same two conditions: a paired chat, and reminders to the phone left on
 /// — somebody who turned those off asked for the phone to stay quiet.
 ///
+/// `into_chat` writes it into the chat's conversation once sent, so a reply to
+/// it is read as one: a routine's result asks for answers ("còn gì không?").
+/// Not for a note already written into that conversation.
+///
 /// `false` when there is nobody to send it to, so the caller can say so.
-pub fn queue_answer(app: &AppHandle, key: &str, title: &str, markdown: &str) -> bool {
+pub fn queue_answer(app: &AppHandle, key: &str, title: &str, markdown: &str, into_chat: bool) -> bool {
     let words = Words::here();
     let mut html = vec![format!("<b>{}</b>", render::escape(title))];
     html.extend(render::to_html(
@@ -165,6 +191,7 @@ pub fn queue_answer(app: &AppHandle, key: &str, title: &str, markdown: &str) -> 
         task: None,
         kept_at: chrono::Utc::now().timestamp(),
         html,
+        into_chat: into_chat.then(|| format!("**{title}**\n\n{markdown}")),
     };
     let kept = with_db(app, |db| {
         if pairing::paired(db).is_none() || !is_on(db) {
@@ -217,6 +244,9 @@ async fn send_queued(app: &AppHandle) {
                 log::warn!("[Telegram] Could not send a reminder, trying again in a minute: {e}");
                 return;
             }
+            if let Some(said) = &out.into_chat {
+                into_the_conversation(app, chat_id, said).await;
+            }
         }
         crate::error::logged("clear a sent reminder", &key, with_db(app, |db| db.delete_kv(&key)));
     }
@@ -243,7 +273,10 @@ async fn send(app: &AppHandle, api: &Api, words: &Words, chat_id: i64, out: &Out
     let key = format!("{DONE_PREFIX}{nonce}");
     // Kept before it is sent, so a button pressed the moment it arrives finds
     // what it is for.
-    let button = Button { task: task.clone(), text: out.text.clone(), kept_at: now };
+    // Without the question: once the button is pressed it has been answered,
+    // and "→ ✅ Marked done" goes under the reminder itself.
+    let asked = out.text.strip_suffix(words.reminder_ask()).unwrap_or(&out.text).trim_end();
+    let button = Button { task: task.clone(), text: asked.to_string(), kept_at: now };
     if let Ok(json) = serde_json::to_string(&button) {
         crate::error::logged("keep a reminder's button", &key, with_db(app, |db| db.set_kv(&key, &json)));
     }
@@ -253,6 +286,55 @@ async fn send(app: &AppHandle, api: &Api, words: &Words, chat_id: i64, out: &Out
         crate::error::logged("forget an unsent button", &key, with_db(app, |db| db.delete_kv(&key)));
     }
     sent
+}
+
+/// Write a reminder Telegram now has into the conversation the chat writes
+/// into, as something Syn said, so what is sent under it is read as the answer
+/// to it. Through `conversation_for`, which starts a new conversation when the
+/// last one has gone quiet — the reply will then go into the same new one.
+///
+/// Best-effort: a reminder that reached the phone and could not be written
+/// down is still a reminder.
+async fn into_the_conversation(app: &AppHandle, chat_id: i64, text: &str) {
+    let Some(vault) = active_vault(app) else { return };
+    let id = match super::service::conversation_for(app, &vault, chat_id, false) {
+        Ok(id) => id,
+        Err(e) => {
+            log::warn!("[Telegram] No conversation to write a reminder into: {e}");
+            return;
+        }
+    };
+    let held = crate::syn::conversation::hold(&id).await;
+    match crate::syn::conversation::get_conversation(&vault, &id) {
+        Ok(mut conv) => {
+            conv.messages.push(said_by_syn(text));
+            conv.meta.message_count = conv.messages.len();
+            if let Err(e) = crate::syn::conversation::save_conversation(&vault, &conv) {
+                log::warn!("[Telegram] Could not write a reminder into the conversation: {e}");
+            }
+        }
+        Err(e) => log::warn!("[Telegram] Could not read the conversation for a reminder: {e}"),
+    }
+    drop(held);
+}
+
+/// A reminder as a message of the conversation: Syn's, with no model behind
+/// it, since the app wrote it.
+fn said_by_syn(text: &str) -> crate::models::syn::SynMessage {
+    crate::models::syn::SynMessage {
+        id: uuid::Uuid::new_v4().to_string(),
+        role: "assistant".to_string(),
+        content: text.to_string(),
+        model: None,
+        timestamp: chrono::Utc::now().to_rfc3339(),
+        tokens: None,
+        duration_ms: None,
+        sources: None,
+        footing: None,
+        tool_calls_log: None,
+        images: None,
+        plan: None,
+    }
 }
 
 fn drop_all(app: &AppHandle, prefix: &str) {
@@ -352,6 +434,16 @@ mod tests {
     fn a_task_not_found_is_not_counted_as_done() {
         assert!(written(r#"{"ok":true,"node_id":"Tasks/Mua thuốc.md"}"#));
         assert!(!written(r#"{"error":"Node not found","node_id":"Tasks/Mua thuốc.md"}"#));
+    }
+
+    /// A reminder goes into the conversation as Syn's own message, so a reply
+    /// under it is read as the answer to it.
+    #[test]
+    fn a_reminder_is_written_down_as_syns() {
+        let said = said_by_syn("⏰ Mua điện thoại cho bố\nXong chưa?");
+        assert_eq!(said.role, "assistant");
+        assert!(said.model.is_none(), "the app wrote it, not a model");
+        assert!(said.content.ends_with("Xong chưa?"));
     }
 
     #[test]

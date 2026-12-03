@@ -658,6 +658,10 @@ pub async fn send_message_inner<R: tauri::Runtime>(
     // 11. Look back at the exchange, in the background.
     reflect_after(app, state.inner(), vault_path, &settings, &model, &question, &assistant_message, &conv, &run, &request.conversation_id).await;
 
+    // 12. Keep the person's task list true to what they just said, in the
+    // background too. See `syn::upkeep`.
+    keep_up_after(app, state.inner(), vault_path, &settings, &model, &question, &assistant_message, &conv, &run, &request.conversation_id, surface).await;
+
     Ok(assistant_message)
 }
 
@@ -1368,6 +1372,161 @@ async fn write_turn(
     Ok(conv)
 }
 
+/// Step 12: check what the person said against their open tasks, and tick,
+/// move or cancel the ones it settles — then say so in the conversation, and
+/// on the phone when that is where they said it. See `syn::upkeep`.
+///
+/// Spawned, like `reflect_after`: the person has their answer already. Not for
+/// a run that did not finish, nor for a routine, which nobody is talking in.
+/// No request at all when nothing is open.
+#[allow(clippy::too_many_arguments)]
+async fn keep_up_after<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    state: &crate::db::DbState,
+    vault_path: &str,
+    settings: &SynSettings,
+    model: &str,
+    question: &str,
+    assistant_message: &SynMessage,
+    conv: &SynConversationFull,
+    run: &Run,
+    conversation_id: &str,
+    surface: crate::syn::surface::Surface,
+) {
+    use crate::syn::surface::Surface;
+    if !settings.task_upkeep || run.state != crate::syn::run::RunState::Done || !surface.someone_answers() {
+        return;
+    }
+    let now = chrono::Local::now().naive_local();
+    let books = match state.lock() {
+        Ok(db) => crate::syn::upkeep::Books {
+            tasks: crate::syn::upkeep::open_tasks(&db, now.date()),
+            debts: crate::syn::upkeep::open_debts(&db),
+            people: crate::syn::upkeep::people_named(&db, question),
+        },
+        Err(_) => return,
+    };
+    if books.is_empty() {
+        return;
+    }
+    let provider = provider_for(app, settings).await;
+    let app = app.clone();
+    let vault = vault_path.to_string();
+    let model = model.to_string();
+    let num_ctx = settings.num_ctx;
+    let asked = question.to_string();
+    let answered = assistant_message.content.clone();
+    let calls = assistant_message.tool_calls_log.clone().unwrap_or_default();
+    let run_id = run.id.clone();
+    let conversation_id = conversation_id.to_string();
+    // A reminder sent to the phone is in the conversation as Syn's, and "rồi"
+    // is an answer to it. See `telegram::remind`.
+    let before = crate::syn::upkeep::just_before(&conv.messages, &assistant_message.id);
+
+    tauri::async_runtime::spawn(async move {
+        use tauri::{Emitter, Manager};
+        let decided = crate::syn::upkeep::look_back(
+            provider.as_ref(),
+            &model,
+            num_ctx,
+            &before,
+            &asked,
+            &calls,
+            &answered,
+            &books,
+            now,
+        )
+        .await;
+        if decided.is_empty() {
+            log::info!("[Syn Upkeep] Nothing on the list changed (run {run_id})");
+            return;
+        }
+
+        let db = app.state::<crate::db::DbState>();
+        let ctx = crate::syn::tools::ToolContext { db: db.inner(), vault_path: &vault, app: &app, run_id: Some(&run_id), model: None };
+        let mut applied = Vec::new();
+        let mut log_calls = Vec::new();
+        for d in decided {
+            let (tool, args) = d.call();
+            let said = crate::syn::tools::execute_tool(&ctx, tool, &args);
+            let ok = said.as_deref().is_ok_and(crate::syn::upkeep::written);
+            crate::syn::audit::record_best_effort_detailed(
+                &vault,
+                &run_id,
+                tool,
+                &crate::syn::consent::Capability::VaultWrite,
+                if ok { crate::syn::audit::Outcome::Done } else { crate::syn::audit::Outcome::Failed },
+                surface,
+                Some(&format!("upkeep: {} — \"{}\"", d.title(), d.said)),
+            );
+            match said {
+                Ok(preview) if ok => {
+                    log_calls.push(crate::models::syn::SynToolCallEvent {
+                        conversation_id: conversation_id.clone(),
+                        tool_name: tool.into(),
+                        tool_args: args,
+                        result_preview: preview,
+                        iteration: 0,
+                    });
+                    applied.push(d);
+                }
+                Ok(preview) => log::warn!("[Syn Upkeep] {} was not changed: {preview}", d.title()),
+                Err(e) => log::warn!("[Syn Upkeep] {} was not changed: {e}", d.title()),
+            }
+        }
+        if applied.is_empty() {
+            return;
+        }
+        log::info!("[Syn Upkeep] Changed {} task(s) (run {run_id})", applied.len());
+
+        let vietnamese = crate::syn::upkeep::vietnamese_here();
+        let (heading, lines) = crate::syn::upkeep::told(&applied, vietnamese, |t| format!("[[{t}]]"));
+        let message = SynMessage {
+            id: uuid::Uuid::new_v4().to_string(),
+            role: "assistant".to_string(),
+            content: format!("**{heading}**\n\n{}", lines.iter().map(|l| format!("- {l}")).collect::<Vec<_>>().join("\n")),
+            model: Some(model.clone()),
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            tokens: None,
+            duration_ms: None,
+            sources: None,
+            footing: None,
+            tool_calls_log: Some(log_calls),
+            images: None,
+            plan: None,
+        };
+
+        // Into the conversation, after whatever is there by now, so the next
+        // message — "nhầm rồi, mở lại" — has it to refer to.
+        {
+            let held = conversation::hold(&conversation_id).await;
+            match conversation::get_conversation(&vault, &conversation_id) {
+                Ok(mut conv) => {
+                    conv.messages.push(message.clone());
+                    conv.meta.message_count = conv.messages.len();
+                    if let Err(e) = conversation::save_conversation(&vault, &conv) {
+                        log::warn!("[Syn Upkeep] Could not write the note into the conversation: {e}");
+                    }
+                }
+                Err(e) => log::warn!("[Syn Upkeep] The conversation is gone: {e}"),
+            }
+            drop(held);
+        }
+        let _ = app.emit("syn-upkeep", serde_json::json!({ "conversation_id": conversation_id, "message": message }));
+
+        // And to the phone, when that is where it was said.
+        if surface == Surface::Telegram {
+            if let Some(real) = (&app as &dyn std::any::Any).downcast_ref::<tauri::AppHandle>() {
+                let (heading, lines) = crate::syn::upkeep::told(&applied, vietnamese, str::to_string);
+                let body = lines.iter().map(|l| format!("- {l}")).collect::<Vec<_>>().join("\n");
+                if !crate::syn::telegram::remind::queue_answer(real, &format!("upkeep:{run_id}"), &heading, &body, false) {
+                    log::info!("[Syn Upkeep] Not sent to the phone: no paired chat, or reminders to it are off");
+                }
+            }
+        }
+    });
+}
+
 /// Step 11: look back at the exchange and propose what might be worth keeping.
 ///
 /// Everything here is spawned rather than awaited. The user has their answer —
@@ -1721,9 +1880,11 @@ pub async fn run_routine(
     }
     crate::syn::routine::save(vault_path, &book)?;
 
+    let now = chrono::Local::now().naive_local();
+    let heard = crate::syn::routine::heard_today(vault_path, now.date(), &book.routines);
     let request = SynChatRequest {
         conversation_id: conversation_id.clone(),
-        message: crate::syn::routine::question(&routine, chrono::Local::now().naive_local()),
+        message: crate::syn::routine::question(&routine, now, &heard),
         model: None,
         temperature: None,
         images: None,
@@ -1752,6 +1913,13 @@ pub async fn run_routine(
     // Read off the run, not the reply: a "which one" comes with words.
     let waiting = answer.content.trim().is_empty()
         || crate::syn::run::latest_for(vault_path, &conversation_id).is_some_and(|r| crate::syn::run::is_waiting(&r));
+    // Asked to stay quiet on a day like today, and it is one: nothing is shown
+    // or sent. Logged, and in its own conversation, so a routine that never
+    // speaks can still be seen to have run. See `routine::QUIET`.
+    if !waiting && crate::syn::routine::is_quiet(&answer.content) {
+        log::info!("[Syn] Routine \"{}\" ran and had nothing to say today", routine.name);
+        return Ok(());
+    }
     let (title, text) = if waiting {
         (
             format!("Syn: {}", routine.name),
@@ -1767,7 +1935,7 @@ pub async fn run_routine(
     #[cfg(desktop)]
     if routine.to_phone && !waiting {
         let key = format!("routine:{}:{}", routine.id, slot.as_deref().unwrap_or("now"));
-        if !crate::syn::telegram::remind::queue_answer(app, &key, &routine.name, &answer.content) {
+        if !crate::syn::telegram::remind::queue_answer(app, &key, &routine.name, &answer.content, true) {
             log::info!("[Syn] Routine \"{}\" asked for the phone, and no phone is paired", routine.name);
         }
     }

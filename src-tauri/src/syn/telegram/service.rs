@@ -663,7 +663,7 @@ fn mapped_conversation(app: &AppHandle, chat_id: i64) -> Option<String> {
 ///
 /// `resuming` is a pressed button carrying a stopped run on. That run belongs
 /// to the conversation it was asked in, however long the card waited.
-fn conversation_for(app: &AppHandle, vault: &str, chat_id: i64, resuming: bool) -> AppResult<String> {
+pub(super) fn conversation_for(app: &AppHandle, vault: &str, chat_id: i64, resuming: bool) -> AppResult<String> {
     if let Some(id) = mapped_conversation(app, chat_id) {
         if let Ok(conversation) = crate::syn::conversation::get_conversation(vault, &id) {
             let last = conversation.messages.last().map(|m| m.timestamp.as_str());

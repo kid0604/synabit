@@ -99,6 +99,12 @@ export interface SynSettings {
    */
   memory_reflection: boolean;
   /**
+   * Whether Syn checks each exchange against the open tasks and ticks, moves or
+   * cancels the ones it settles, saying so in the conversation. One extra
+   * completion per answered message while any task is open.
+   */
+  task_upkeep: boolean;
+  /**
    * Whether the app adds its family-safe instruction to every prompt.
    *
    * The text is not here and not in `SYN.md`: it is fixed in the backend
@@ -147,6 +153,7 @@ const DEFAULT_SETTINGS: SynSettings = {
   num_ctx: 8192,
   max_history_messages: 50,
   memory_reflection: true,
+  task_upkeep: true,
   family_safe: false,
   visuals: true,
 };

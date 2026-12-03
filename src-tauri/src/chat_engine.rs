@@ -292,6 +292,7 @@ fn tick(app_handle: &tauri::AppHandle, vault_path: &str) {
                 match due.offset.as_str() {
                     "0m" => format!("Today is {}'s birthday!", due.title),
                     "1d" => format!("Tomorrow is {}'s birthday!", due.title),
+                    "7d" => format!("{}'s birthday is in a week — time to think of a present", due.title),
                     other => format!("{}'s birthday is in {}", due.title, other),
                 },
                 "birthday_upcoming",
@@ -452,6 +453,60 @@ fn tick(app_handle: &tauri::AppHandle, vault_path: &str) {
             let mut db = db_state.lock().unwrap_or_else(|e| e.into_inner());
             if let Err(e) = db.record_reminder_deliveries(&noticed_keys, now.timestamp()) {
                 log::error!("Could not record what was noticed: {}", e);
+            }
+        }
+    }
+
+    // 3. Once a week, Sunday evening: what somebody keeping the books would
+    // bring up — a task a month late, a loan nobody asked about — in one
+    // message rather than a ping each. See `syn::review`.
+    if let Some(week) = crate::syn::review::due(now.naive_local()) {
+        let on = crate::syn::settings::load_settings(&vault_path).map(|s| s.enabled).unwrap_or(true);
+        let gathered = if on {
+            let db = db_state.lock().unwrap_or_else(|e| e.into_inner());
+            let since = (now
+                - chrono::Duration::try_days(crate::syn::notice::SAID_FOR_DAYS).unwrap_or_else(chrono::Duration::zero))
+            .timestamp();
+            let said = db.delivered_reminders(since).unwrap_or_default();
+            (!said.contains(&week)).then(|| (crate::syn::review::seen(&db), said))
+        } else {
+            None
+        };
+        if let Some((seen, said)) = gathered {
+            let asks: Vec<crate::syn::review::Ask> = crate::syn::review::asks(&seen, now.date_naive())
+                .into_iter()
+                .filter(|a| !said.contains(&a.key))
+                .take(crate::syn::review::MOST)
+                .collect();
+            let mut keys = vec![week.clone()];
+            if !asks.is_empty() {
+                log::info!("[Syn] The week's look back has {} thing(s) to ask", asks.len());
+                let (heading, lines) = crate::syn::review::message(&asks, crate::syn::upkeep::vietnamese_here());
+                new_messages.push(ChatMessage {
+                    id: uuid::Uuid::new_v4().to_string(),
+                    message_type: "system".to_string(),
+                    subtype: "syn_weekly_review".to_string(),
+                    timestamp: now.to_rfc3339(),
+                    sender: ChatSender { id: "syn".to_string(), name: "Syn".to_string(), role: "bot".to_string() },
+                    content: ChatContent {
+                        title: heading.clone(),
+                        text: lines.iter().map(|l| format!("• {l}")).collect::<Vec<_>>().join("\n"),
+                        metadata: json!({}),
+                    },
+                    read_receipt: false,
+                });
+                // To the phone as well, and into the chat's conversation there,
+                // so "biển số bỏ đi" under it is read as an answer.
+                #[cfg(desktop)]
+                {
+                    let body = lines.iter().map(|l| format!("- {l}")).collect::<Vec<_>>().join("\n");
+                    crate::syn::telegram::remind::queue_answer(app_handle, &week, &heading, &body, true);
+                }
+                keys.extend(asks.iter().map(|a| a.key.clone()));
+            }
+            let mut db = db_state.lock().unwrap_or_else(|e| e.into_inner());
+            if let Err(e) = db.record_reminder_deliveries(&keys, now.timestamp()) {
+                log::error!("Could not record the week's look back: {}", e);
             }
         }
     }

@@ -416,6 +416,9 @@ impl Words {
             ("person", "1d") => {
                 if vi { format!("🎂 Mai là sinh nhật {title}") } else { format!("🎂 Tomorrow is {title}'s birthday") }
             }
+            ("person", "7d") => {
+                if vi { format!("🎂 Còn một tuần nữa là sinh nhật {title} ({day}) — kịp chuẩn bị quà") } else { format!("🎂 {title}'s birthday is in a week ({day}) — time for a present") }
+            }
             ("person", _) => {
                 if vi { format!("🎂 Sinh nhật {title} vào {day}") } else { format!("🎂 {title}'s birthday is on {day}") }
             }
@@ -442,6 +445,16 @@ impl Words {
             });
         }
         said
+    }
+
+    /// Under a task's reminder: a question, the way a person reminding you
+    /// would ask it, and a hint that a few words are an answer. What is
+    /// answered is read by `syn::upkeep`, with the reminder in front of it.
+    pub fn reminder_ask(&self) -> &'static str {
+        self.pick(
+            "Xong chưa? Bấm Xong, hoặc nhắn lại — kiểu “để mai 8h”, “thôi khỏi”.",
+            "Done yet? Press Done, or reply — say “tomorrow at 8”, “never mind”.",
+        )
     }
 
     pub fn done_button(&self) -> &'static str {

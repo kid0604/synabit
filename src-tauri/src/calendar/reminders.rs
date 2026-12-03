@@ -30,10 +30,14 @@ const BIRTHDAY_HOUR: &str = "09:00:00";
 
 /// When a birthday is announced, when the person's file says nothing.
 ///
-/// The day before and the day itself. The day before is the one that lets
-/// somebody act on it — buy something, write something — and the day itself
-/// is the one they would be upset to have missed.
-const BIRTHDAY_OFFSETS: [&str; 2] = ["1d", "0m"];
+/// A week before, the day before and the day itself. The week is what a
+/// person keeping your diary gives you: time to buy a present and have it
+/// arrive, to book a table. The day before is the last moment to write
+/// something; the day itself is the one they would be upset to have missed.
+const BIRTHDAY_OFFSETS: [&str; 3] = ["7d", "1d", "0m"];
+
+/// How many days a late task is announced every day; after that, once a week.
+const NAG_DAILY_FOR_DAYS: i64 = 14;
 
 /// The time of day a "you have not spoken in a while" nudge arrives.
 const KEEP_IN_TOUCH_HOUR: &str = "10:00:00";
@@ -709,10 +713,19 @@ fn plan_task(
     // is handed a whole week at once: taking today's date for all of it
     // queued one nag and then nothing, while a desktop — which recomputes
     // every minute — nagged every day. The two have to agree.
+    //
+    // Daily for the first fortnight, then weekly. A task a month late was
+    // announced thirty times, and a reminder heard thirty times is not heard;
+    // past a fortnight the weekly look back asks instead whether it is still
+    // wanted (`syn::review`), and this keeps a weekly word on the day it was
+    // due.
     let mut day = from.date().max(due.succ_opt().unwrap_or(due));
     let last = to.date();
     while day <= last {
-        emit(day, true, out);
+        let late = (day - due).num_days();
+        if late <= NAG_DAILY_FOR_DAYS || late % 7 == 0 {
+            emit(day, true, out);
+        }
         match day.succ_opt() {
             Some(next) => day = next,
             None => break,
@@ -1245,6 +1258,29 @@ mod tests {
                 "People/mai.md_2026-03-02_0m @ 2026-03-02 09:00:00",
             ]
         );
+    }
+
+    /// "Đăng ký biển số xe máy", due 31/10, was announced every day for a
+    /// month. Daily for a fortnight, then on the weekday it was due.
+    #[test]
+    fn a_task_long_late_is_announced_weekly() {
+        let nodes = vec![node("Tasks/bien-so.md", "task", json!({ "status": "todo", "due_date": "2026-10-31" }))];
+        let days: Vec<String> = plan(&nodes, dt("2026-11-10T00:00"), dt("2026-12-02T23:59"), "")
+            .iter()
+            .map(|r| r.occurrence_date.clone())
+            .collect();
+        assert!(days.contains(&"2026-11-14".to_string()), "still daily at a fortnight: {days:?}");
+        assert!(!days.contains(&"2026-11-15".to_string()), "{days:?}");
+        assert!(days.contains(&"2026-11-21".to_string()) && days.contains(&"2026-11-28".to_string()), "{days:?}");
+        assert_eq!(days.iter().filter(|d| d.as_str() > "2026-11-14").count(), 2, "{days:?}");
+    }
+
+    /// A week ahead as well: time for a present to be bought and to arrive.
+    #[test]
+    fn a_birthday_is_heard_of_a_week_ahead() {
+        let nodes = vec![node("People/mai.md", "person", json!({ "birthday": "1992-12-24" }))];
+        let plan = plan(&nodes, dt("2026-12-16T00:00"), dt("2026-12-18T23:59"), "");
+        assert_eq!(keys(&plan), ["People/mai.md_2026-12-24_7d @ 2026-12-17 09:00:00"]);
     }
 
     #[test]
