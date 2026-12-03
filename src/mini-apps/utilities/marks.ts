@@ -9,7 +9,7 @@
  *
  * What Sign and fill places is drawn here as a picture, in the system font,
  * and put on the page as one: the standard PDF fonts have no Vietnamese
- * (`stamp.rs`, design §4.2), and a picture of a signature is what a signature
+ * (`stamp.rs`), and a picture of a signature is what a signature
  * on paper is anyway.
  */
 import getStroke from 'perfect-freehand';

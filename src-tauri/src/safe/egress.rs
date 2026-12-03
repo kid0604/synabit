@@ -12,8 +12,8 @@
 //! The item decides where it may go (`AiPolicy::destinations`), and this
 //! module checks it. The model is not consulted: a page that talked Syn into
 //! sending `{{safe:github-token}}` to a connector the item was not given to
-//! gets the placeholder sent as text, and an error back. This is section 8.4 of
-//! the design, and the reason the design exists.
+//! gets the placeholder sent as text, and an error back. This is
+//! `docs/features/safe.md` §10.3, and the reason Safe is shaped as it is.
 //!
 //! # What comes back
 //!

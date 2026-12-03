@@ -22,8 +22,9 @@
 //! large to inline forty of them, so unlike memory there is no option to send
 //! everything.
 //!
-//! That is exactly the shape that just failed. `docs/adr-memory-shape-2026-09-04.md`
-//! records `recall` being called zero times across fifteen real runs, so the
+//! That is exactly the shape that just failed. The memory-shape ADR (retired;
+//! `git show 06113e49^:docs/adr-memory-shape-2026-09-04.md`) records `recall`
+//! being called zero times across fifteen real runs, so the
 //! only memory Syn had ever written never once reached it. The index here can
 //! fail the same way, quietly, and no gate in the roadmap tests for it: all
 //! three ask about cost and quality, none asks whether a skill ever fires.

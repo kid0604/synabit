@@ -4,7 +4,8 @@
 //! message ends up in `commands::syn::send_message_inner` with
 //! `Surface::Telegram`, which is the same code a question typed into the app
 //! goes through — the switch, the prompt, the ceilings, the reflection — with
-//! a narrower set of tools. See `syn::surface`.
+//! the app's tools, its questions sent to the phone as cards. See
+//! `syn::surface`.
 //!
 //! What lives here is only what is Telegram's own:
 //!
@@ -16,8 +17,8 @@
 //! - `render` — an answer in the HTML Telegram can show.
 //! - `service` — the poller, the commands, and the hand-off to Syn.
 //!
-//! The design, and why it is shaped like this rather than like Hermes'
-//! gateway, is `docs/syn-over-telegram-2026-09-13.md`.
+//! How it fits together, and why it lives in the app rather than in a gateway
+//! like Hermes', is `docs/syn/telegram.md` §1.
 
 pub mod api;
 pub mod gate;

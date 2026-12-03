@@ -304,7 +304,7 @@ export function createSlashCommandItems(deps: SlashCommandDeps): SlashCommandIte
     },
     {
       // A kind of its own, beside "Table" and not instead of it — see
-      // docs/rich-table-2026-10-05.md §3.2.
+      // docs/features/rich-table.md §1.1.
       title: 'Rich Table',
       titleKey: 'note.slash.rich_table.title',
       descriptionKey: 'note.slash.rich_table.desc',

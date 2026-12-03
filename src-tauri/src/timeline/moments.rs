@@ -1,8 +1,8 @@
 //! A moment is a file of its own.
 //!
 //! `Moments/<uuid>.md`, `type: moment`, the moment in its frontmatter and
-//! whatever the person cares to write about it in the body. The design is §15.3
-//! of `docs/timeline-extract-v3-2026-09-22.md`.
+//! whatever the person cares to write about it in the body. The design is §3
+//! of `docs/features/timeline.md`.
 //!
 //! # Why not in the note it came from
 //!
@@ -64,7 +64,7 @@ pub fn settled_id(parts: &[&str]) -> String {
 ///
 /// `written_in` is the note the moment was read from, `block` the block of it
 /// (`timeline::blocks::key`), so a later edit of those very words can be told
-/// from an edit anywhere else (§15). A moment written by hand has neither.
+/// from an edit anywhere else (§9.10). A moment written by hand has neither.
 pub fn frontmatter(
     entry: &Map<String, Value>,
     written_in: Option<&str>,
@@ -137,7 +137,7 @@ pub struct Kept {
     pub quote: Option<String>,
     /// The block of that note, as it was when this was read.
     pub block: Option<String>,
-    /// Fields the person wrote themselves. Never proposed over (§15.2).
+    /// Fields the person wrote themselves. Never proposed over (§9.10).
     pub hand: Vec<String>,
     /// Everything in its frontmatter.
     pub fields: Map<String, Value>,
@@ -191,7 +191,7 @@ pub fn kept(db: &crate::db::DbBridge) -> AppResult<Vec<Kept>> {
 /// Change a kept moment, leaving every field the person wrote themselves.
 ///
 /// The person's decisions are theirs; what the reader offers is the fields it
-/// still owns. A title somebody rewrote is never proposed over again (§15.2),
+/// still owns. A title somebody rewrote is never proposed over again (§9.10),
 /// and `source` is refreshed so the moment points at the words as they are now.
 pub fn apply<R: tauri::Runtime>(
     app_handle: &tauri::AppHandle<R>,
@@ -221,7 +221,7 @@ pub fn apply<R: tauri::Runtime>(
 ///
 /// Unlike [`apply`], nothing is held back: these *are* their words. Every
 /// field they touch joins `hand`, so no later reading proposes over it — the
-/// same promise a field edited in the review carries (§15.2).
+/// same promise a field edited in the review carries (§8.2).
 pub fn edit<R: tauri::Runtime>(
     app_handle: &tauri::AppHandle<R>,
     state: &DbState,

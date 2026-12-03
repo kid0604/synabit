@@ -20,8 +20,10 @@
 //! Connector tools (`connector__<slug>__<op>`). Their power comes from a
 //! server or a manifest at run time, not from this file — see
 //! `connector::provider::capability_for` and `connector::declared::capability`.
-//! Every question below answers a connector tool the strict way: not after
-//! reading, not by a helper unless it only reads, the app only.
+//! Every question below answers a connector tool the strict way: after reading
+//! only as `gate::decide` allows (`docs/syn/connectors.md` §8.1), not by a
+//! helper unless it only reads, and from the app or Telegram — a routine only a
+//! read the person allowed always (`Surface::offers`).
 
 use serde_json::Value;
 
@@ -114,8 +116,9 @@ pub enum AfterReading {
     Allow,
     /// It is held for the person to approve when the run is done — a change
     /// to what was already there, which something read may have asked for.
-    /// In the app only; elsewhere there is no card to hold it on, and it is
-    /// refused. See `syn::changes`.
+    /// Where somebody answers — the app, or Telegram's card on the phone; in a
+    /// routine there is nobody to show it to, and it is refused. See
+    /// `syn::changes`.
     Stage,
     /// It is refused.
     Refuse,
@@ -170,7 +173,8 @@ impl Policy {
         }
     }
 
-    /// Writing: the app only, not after reading, not in a helper.
+    /// Writing: the app (and so Telegram, `on`), not a routine, not after
+    /// reading, not in a helper.
     const fn write(name: &'static str, group: Home) -> Policy {
         Policy {
             name,
@@ -189,7 +193,7 @@ impl Policy {
         }
     }
 
-    /// Reshaping a kind: the app only. Never a recipe step either — see
+    /// Reshaping a kind: where writing is. Never a recipe step either — see
     /// `recipe::problems`.
     const fn structural(name: &'static str) -> Policy {
         Policy { power: Power::Structural, ..Policy::write(name, Home::Structure) }
@@ -216,8 +220,9 @@ impl Policy {
     const fn routine(self) -> Policy {
         Policy { routine: true, ..self }
     }
-    /// Reached only in the app, where its card can be shown and its
-    /// connectors live.
+    /// Not in a routine, which has nobody to answer its card. Telegram still
+    /// has it, as it has everything the app has (`on`, 2026-10-15); the name
+    /// is from when that meant the app alone.
     const fn app_only(self) -> Policy {
         Policy { telegram: false, routine: false, ..self }
     }
@@ -417,8 +422,8 @@ pub static POLICIES: &[Policy] = &[
     Policy::read(crate::syn::delegate::TOOL, Home::Core).no_helper().engine(),
     // Loads a group of tools; each is weighed again when it is called.
     Policy::read(crate::syn::toolset::FIND_TOOL, Home::Core).engine(),
-    // Keeps a new node — a visual — and shows it. After reading too (plan §7,
-    // decision 1): the frame has no network, no IPC and no storage, so a
+    // Keeps a new node — a visual — and shows it. After reading too
+    // (`docs/syn/visuals.md` §2.3): the frame has no network, no IPC and no storage, so a
     // visual cannot carry anything out, and `visual::check` refuses one that
     // points outside itself before it is kept. A new node, never a change to
     // one that was there, so nothing is held for the person. The app only;
@@ -490,8 +495,8 @@ pub static POLICIES: &[Policy] = &[
 
     // ── Connectors: sends and new services ─────────────────────────
     // Lays a plan of sends out for the user; sends nothing itself. Approving
-    // the plan is the user deciding where what was read may go. The sends are
-    // to connectors, which are the app's alone.
+    // the plan is the user deciding where what was read may go. Not in a
+    // routine, which has nobody to approve it.
     Policy::read(crate::syn::writes::TOOL, Home::Writes).app_only().engine(),
     // A draft is inert until the user approves it on the card, which shows the
     // host whatever the draft says; drafting from documentation just read is

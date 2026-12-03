@@ -1,6 +1,6 @@
 //! Syn writing a connector for itself.
 //!
-//! `docs/syn-connectors-2026-10-08.md` §4. Syn writes a *declaration* — never
+//! `docs/syn/connectors.md` §11. Syn writes a *declaration* — never
 //! a program — files it in the vault as a draft, and proposes it. The person
 //! approves it on the card, on this device, with the secret typed straight
 //! into the keychain. Nothing here can approve; a draft is inert.
@@ -702,8 +702,7 @@ fn score(need: &[String], about: &str) -> usize {
 }
 
 /// What Syn can already reach, before it writes anything: declarations in the
-/// vault (and where each stands here), the ones Synabit ships, and connected
-/// MCP servers. A connector written again beside one that exists is two
+/// vault (and where each stands here), and connected MCP servers. A connector written again beside one that exists is two
 /// approvals for one service, and two names the gate weighs.
 pub fn find(db: &crate::db::DbBridge, vault_path: &str, need: &str) -> Value {
     let need = words(need);

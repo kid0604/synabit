@@ -1,8 +1,8 @@
 //! The bytes of `keyset.safe` and `items/<id>.safe`.
 //!
-//! Fixed-offset binary, little-endian, no self-description. Section 5 of
-//! `docs/safe-2026-09-28.md` draws both layouts; the constants here are those
-//! drawings, and the tests hold each offset to them.
+//! Fixed-offset binary, little-endian, no self-description.
+//! `docs/features/safe.md` §3.2–3.3 draws both layouts; the constants here are
+//! those drawings, and the tests hold each offset to them.
 //!
 //! # The one rule both formats follow
 //!

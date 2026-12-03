@@ -61,7 +61,7 @@ pub const LIBRARIES: &[Library] = &[
     font!("KaTeX_Typewriter-Regular"),
 ];
 
-/// None on a phone: visuals are a desktop thing (plan §7).
+/// None on a phone: visuals are a desktop thing (`docs/syn/visuals.md` §11).
 #[cfg(not(desktop))]
 pub const LIBRARIES: &[Library] = &[];
 

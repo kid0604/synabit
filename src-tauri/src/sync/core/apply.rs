@@ -6,7 +6,7 @@
 //! ## Sync model
 //!
 //! - **Sequence-based**: server assigns monotonic `seq` per vault.
-//! - **Client cursor**: tracks last-processed seq in KV (`p2p_sync:cursor`).
+//! - **Client cursor**: tracks last-processed seq in `sync_provider_state.cursor`.
 //! - **CRDT merge** for Markdown (character-level, conflict-free).
 //! - **LWW** for JSON/canvas (timestamp-based last-write-wins), except the
 //!   list-shaped files `merge::is_merged` names, merged item by item.

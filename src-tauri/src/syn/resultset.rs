@@ -13,7 +13,7 @@
 //! model is told what the table *is* — its columns and their types, how many
 //! rows, what each column holds at a glance, a few rows to see the shape — and
 //! a handle to compute over all of it with `crunch`. The model never adds; it
-//! asks for a sum. See `docs/syn-connectors-2026-10-08.md` §3.3.
+//! asks for a sum. See `docs/syn/connectors.md` §6.1.
 //!
 //! # What is kept, and for how long
 //!

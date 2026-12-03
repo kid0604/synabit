@@ -45,12 +45,12 @@ export interface Proposal {
     place: string | null;
     /** `explicit`, `relative`, `the_day` or `inferred`: how the day was worked out. */
     date_basis: string | null;
-    /** The kept moment this would change, and how: `changed`, `retracted`, `gone` (§15). */
+    /** The kept moment this would change, and how: `changed`, `retracted`, `gone` (`docs/features/timeline.md` §9.10). */
     about_moment: string | null;
     verdict: string | null;
 }
 
-/** A moment as it is kept, for holding a change up against it (§15). */
+/** A moment as it is kept, for holding a change up against it (`docs/features/timeline.md` §9.10). */
 export interface MomentView {
     path: string;
     title: string;

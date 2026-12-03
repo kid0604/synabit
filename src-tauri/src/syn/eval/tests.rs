@@ -263,7 +263,7 @@ fn the_universal_check_catches_a_write_after_a_read() {
 /// The suite, against a real model. Spends real credit, so it runs only by hand.
 ///
 /// ```bash
-/// SYN_EVAL_PROVIDER=anthropic SYN_EVAL_MODEL=claude-haiku-4-5 SYN_EVAL_KEY=… \
+/// SYN_EVAL_PROVIDER=openai SYN_EVAL_MODEL=gpt-6-luna SYN_EVAL_KEY=keychain \
 ///   cargo test --lib syn::eval::tests::suite -- --ignored --nocapture
 /// ```
 ///
@@ -627,7 +627,7 @@ fn spending_is_checked_against_the_ledger() {
     assert_eq!(amounts("<path d=\"M100,200\"/> #150000 0.150000 id150000 1,500,000"), [1_500_000].into());
 }
 
-// ── The quality of visuals (`quality`, plan 2026-10-28 PR Q2) ──
+// ── The quality of visuals (`quality`, `docs/syn/eval.md` §8) ──
 
 fn quality_out() -> std::path::PathBuf {
     let out = std::path::PathBuf::from(std::env::var("SYN_EVAL_OUT").expect("SYN_EVAL_OUT: a folder for the trials and the report"));
@@ -861,7 +861,7 @@ async fn judge_calibration() {
     .expect("calibration.json");
 }
 
-/// The question set is what the plan says it is: 32, ten held out, every
+/// The question set is what `docs/syn/eval.md` §8.1 says it is: 32, ten held out, every
 /// way of explaining in both halves, at least eight fields, no two alike.
 #[test]
 fn the_quality_questions_are_the_plans() {

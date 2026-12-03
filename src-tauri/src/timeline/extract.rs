@@ -1,7 +1,7 @@
 //! Tier 1: what a model reads out of the person's own words.
 //!
-//! The design is §4.7 and §4.8.2 of `docs/timeline-2026-09-17.md`, and this is
-//! Nhát E of it. Derived items (`derive`) are what a field already says; these
+//! The design is §9 of `docs/features/timeline.md`: this module is its
+//! configuration (§9.1), month files (§9.8) and queue (§9.9). Derived items (`derive`) are what a field already says; these
 //! are what a sentence says — "hôm qua đưa mẹ đi khám mắt" — which no field
 //! holds and only a model can read.
 //!
@@ -21,18 +21,18 @@
 //! notes are never changed by it. Keeping a proposal in the tray writes the
 //! moment to a file of its own (`timeline::moments`). Until then the
 //! proposals are left out of every answer the timeline gives — to Syn, to
-//! Nexus, to People — because a guess is not a record (§6).
+//! Nexus, to People — because a guess is not a record (§1.4).
 //!
 //! # How it is read
 //!
-//! By block and by day: `timeline::reader`, and
-//! `docs/timeline-extract-v3-2026-09-22.md`. This module keeps what every
+//! By block and by day: `timeline::reader`, and §9 of
+//! `docs/features/timeline.md`. This module keeps what every
 //! reading shares — the configuration, the month files, the decisions, and
 //! the proposals waiting for one.
 //!
 //! # What is read
 //!
-//! Notes, interactions, person notes, quick captures and events; Syn
+//! Notes, interactions, person notes, quick captures, events and tasks; Syn
 //! conversations only when turned on, and then only what the person wrote,
 //! never what Syn answered. `timeline: false` in a note's frontmatter keeps it
 //! out. A moment is not read back: that is what the reader writes.
@@ -59,7 +59,7 @@ use crate::error::{AppError, AppResult};
 
 /// Bump when the prompt or the reading of a reply changes enough that an old
 /// reading is worth replacing. Nothing is read again on its own when it does;
-/// the tray offers it (§4.8.2).
+/// the settings offer it (§9.11).
 ///
 /// 3: blocks and bags of a day (`timeline::reader`). What the second reader
 /// read is not read again on its own; the tray offers it.
@@ -93,15 +93,17 @@ fn io(path: &Path, e: impl std::fmt::Display) -> AppError {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Config {
     /// Off until the person turns it on, after reading what it sends where
-    /// and how often it was right (`docs/eval-timeline-extract-2026-09-15.md`).
+    /// (§9.1) and how often it was right
+    /// (`docs/eval-timeline-extract-2026-09-15.md`, retired;
+    /// `git show 75e4989b:docs/eval-timeline-extract-2026-09-15.md`).
     #[serde(default)]
     pub enabled: bool,
-    /// A cloud provider may read notes. Off unless chosen for this vault (§8.6).
+    /// A cloud provider may read notes. Off unless chosen for this vault (§9.1).
     #[serde(default)]
     pub allow_cloud: bool,
     /// Model đọc nhật ký, khi nó khác model của trợ lý.
     ///
-    /// §8.6 hứa hai điều cùng lúc: nhật ký chỉ được đọc bởi model mà vault này
+    /// §9.1 hứa hai điều cùng lúc: nhật ký chỉ được đọc bởi model mà vault này
     /// đã chọn cho việc đọc, **và** câu hỏi thường ngày gửi trợ lý thì không
     /// đổi gì. Hai vế đó chỉ đứng cùng nhau được nếu chỗ này có model riêng —
     /// nếu không, muốn đổi model đọc nhật ký là phải đổi cả trợ lý theo.
@@ -144,7 +146,7 @@ pub struct Config {
 /// Vault có thể chọn một model riêng cho việc đọc — tên model, nơi nó chạy,
 /// hoặc cả hai. Chỗ nào không chọn thì lấy đúng của trợ lý. Kết quả đi qua
 /// cùng một cửa như trước: `runs_here` hỏi model có chạy trên máy này không,
-/// và nếu không thì vault phải đã bật `allow_cloud` (§8.6).
+/// và nếu không thì vault phải đã bật `allow_cloud` (§9.1).
 impl Config {
     /// The kinds a moment can be: the vault's own list, or the defaults while
     /// it has none.
@@ -250,7 +252,7 @@ fn never(node_type: &str) -> bool {
         )
 }
 
-/// §4.8.2, and the frontmatter switch that overrides it for one note.
+/// §9.2, and the frontmatter switch that overrides it for one note.
 pub fn wanted(node_type: &str, properties: &Value, id: &str, config: &Config) -> bool {
     if never(node_type) {
         return false;
@@ -260,13 +262,14 @@ pub fn wanted(node_type: &str, properties: &Value, id: &str, config: &Config) ->
         Some(Value::Bool(true)) => return true,
         _ => {}
     }
-    // Every note, not only the ones with a day in their name. A project's
-    // note says "hôm nay golive" as surely as a daily note does, and the
-    // block it is in knows which day that was (§4.2). The folders and tags
-    // still say so for the other kinds.
+    // Every note, not only the ones with a day in their name. A note about a
+    // project says "hôm nay golive" as surely as a daily note does, and the
+    // block it is in knows which day that was (§9.4). A `project` node itself
+    // is never read (`never`). The folders and tags still say so for the
+    // other kinds.
     match node_type {
         // A finished task and a calendar entry are read like anything else
-        // (§14, chốt 2026-09-23): what was done that day is written in them
+        // (§9.2): what was done that day is written in them
         // as much as in a note.
         "interaction" | "person" | "quickcap" | "event" | "note" | "task" => true,
         _ => {
@@ -330,7 +333,7 @@ pub(crate) fn fingerprint(text: &str) -> String {
 ///
 /// Only `user` turns. What Syn said is not a fact about anybody's life, and
 /// reading it would put the assistant's guesses back in as the person's
-/// memories (§4.8.2, rule 3).
+/// memories (§9.2).
 pub(crate) fn conversation_days(
     vault_path: &str,
     today: NaiveDate,
@@ -427,7 +430,7 @@ pub struct Payload {
     #[serde(default)]
     pub names: Vec<String>,
     /// Where it happened, in the words the entry used. A node only if somebody
-    /// later decides it deserves one (§14, question 4).
+    /// later decides it deserves one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
     #[serde(default)]
@@ -435,7 +438,7 @@ pub struct Payload {
     /// One of `reader::CATEGORIES`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
-    /// A sum the words named. The first number a moment carries (§6).
+    /// A sum the words named. The first number a moment carries (§9.6).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub amount: Option<Amount>,
     /// Projects, organisations, topics named.
@@ -459,7 +462,7 @@ pub struct Amount {
     pub unit: String,
 }
 
-/// One proposed moment, as it is written in a month file (§4.7).
+/// One proposed moment, as it is written in a month file (§9.8).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Extracted {
     pub id: String,
@@ -476,8 +479,8 @@ pub struct Extracted {
     #[serde(default)]
     pub superseded_by: Option<String>,
     /// The moment this is a change to, when it is one: `Moments/<uuid>.md`.
-    /// A proposal for something new has none. See §15 of
-    /// `docs/timeline-extract-v3-2026-09-22.md`.
+    /// A proposal for something new has none. See §9.10 of
+    /// `docs/features/timeline.md`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub about_moment: Option<String>,
     /// For a change: `changed`, `retracted` (the words are gone) or `gone`
@@ -899,13 +902,13 @@ pub struct Edits {
 /// # Why the quote cannot be edited
 ///
 /// The **quote** is the line in the note this was read from, and it is what
-/// makes the whole of extraction answerable — §16 Bước 6 calls a sentence that
-/// does not match the vault a ship-blocking error. A person rewriting the
+/// makes the whole of extraction answerable: a sentence that does not match
+/// the vault is a ship-blocking error. A person rewriting the
 /// evidence would be writing the note's past.
 ///
 /// What is kept carries the proposal's `extract` id either way, so the two can
 /// always be held up against each other, and the fields in `hand` are the ones
-/// a later reading must never propose over (§15.2).
+/// a later reading must never propose over (§9.10).
 pub fn as_kept(item: &Extracted, edits: &Edits) -> AppResult<(Extracted, Vec<String>)> {
     let mut kept = item.clone();
     let mut hand = Vec::new();
@@ -990,7 +993,7 @@ pub fn moment_entry(item: &Extracted) -> Value {
     moment_entry_with(item, &[])
 }
 
-/// The same, saying which fields the person wrote themselves (§15.2).
+/// The same, saying which fields the person wrote themselves (§8.2).
 pub fn moment_entry_with(item: &Extracted, hand: &[String]) -> Value {
     let people: Vec<&String> = item.payload.people.iter().chain(&item.payload.names).collect();
     let mut entry = json!({
@@ -1098,7 +1101,7 @@ pub struct Loaded {
 /// Bring `timeline.db` in line with the month files and reviews in the vault.
 ///
 /// Only a file whose bytes changed is read again, so a sync that brings one
-/// device's May costs one file (§4.7). No model is involved: losing
+/// device's May costs one file (§1.2). No model is involved: losing
 /// `timeline.db` costs this and nothing more.
 pub fn load(conn: &Connection, vault_path: &str) -> AppResult<Loaded> {
     ensure_schema(conn)?;
@@ -1168,7 +1171,7 @@ pub fn load(conn: &Connection, vault_path: &str) -> AppResult<Loaded> {
             )
             .map_err(sql)?;
             // Everyone it named, and what it was read from. See
-            // `docs/timeline-2026-09-17.md` §4.2.
+            // `docs/features/timeline.md` §5.3.
             let row_id = format!("{}@{}", item.id, rel);
             tx.execute("DELETE FROM event_links WHERE event_id = ?1", params![row_id])
                 .map_err(sql)?;
@@ -1297,8 +1300,7 @@ pub fn load(conn: &Connection, vault_path: &str) -> AppResult<Loaded> {
 
         // Everyone it named, not just the first. A moment kept from a
         // conversation cannot be derived from the vault again, so this is the
-        // only place these links are written — and `Seals::hides_item` reads
-        // them to decide whether the moment may be shown at all.
+        // only place these links are written.
         let row_id = format!("{}#accepted", moment.id);
         for person in &moment.payload.people {
             tx.execute(
@@ -1437,7 +1439,7 @@ pub struct Proposal {
     pub time: Option<String>,
     pub place: Option<String>,
     pub date_basis: Option<String>,
-    /// The kept moment this would change, and how (§15).
+    /// The kept moment this would change, and how (§9.10).
     pub about_moment: Option<String>,
     pub verdict: Option<String>,
 }

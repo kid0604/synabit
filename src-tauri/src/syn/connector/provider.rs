@@ -28,8 +28,9 @@
 //! Jira using create_issue", asked for that tool — and nothing else. It never
 //! decides *whether* to ask, and it never decides what undoes a call: that is
 //! `registry::reversal_of`, derived from the capability, so a write is `Manual`
-//! whatever the server claims about itself. The review's rule, kept: *Reversal
-//! do app quyết định, không do connector khai.*
+//! whatever the server claims about itself. The rule, kept
+//! (`docs/syn/connectors.md` §7): *Reversal do app quyết định, không do
+//! connector khai.*
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, RwLock};
@@ -319,8 +320,9 @@ impl<R: tauri::Runtime> ToolProvider<R> for ConnectorTools {
     /// For a routine, which has nobody to ask, only a read the person said
     /// always to (`Surface::offers`): "every morning, pull my Todoist and sum
     /// it up". Until 2026-11-06 a routine was given none at all, a rule older
-    /// than the one that let it read, so connector and routine (design §12.1)
-    /// never ran together; the plan M8 PubMed try found it. Nothing a person
+    /// than the one that let it read, so connector and routine
+    /// (`docs/syn-at-the-machine-2026-11-01.md` §12.1) never ran together; the
+    /// plan M8 PubMed try found it. Nothing a person
     /// has switched off. And for a run that has already read something from
     /// outside, nothing — except, when all it read was one connector's answer,
     /// that connector's read tools and every tool that sends: the gate lets the

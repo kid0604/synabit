@@ -3,7 +3,7 @@
 //!
 //! They live there because they must work while the Safe is locked — the
 //! Telegram bot answers while its owner is away, connectors connect at start
-//! (section 6.8 of the design). What this adds is that they are *seen*: until
+//! (`docs/features/safe.md` §15). What this adds is that they are *seen*: until
 //! now a provider key or a connector's token, once pasted into a settings
 //! field, was invisible for the life of the machine.
 //!

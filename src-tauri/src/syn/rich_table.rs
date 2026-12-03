@@ -1,7 +1,7 @@
 //! Rows of a Rich Table, changed by column name: what `table_rows` does.
 //!
 //! A Rich Table is a Markdown pipe table with a `<!-- rich-table` comment
-//! under it (`docs/rich-table-2026-10-05.md` §4). Adding one row used to mean
+//! under it (`docs/features/rich-table.md` §2). Adding one row used to mean
 //! rewriting the whole note through `update_node` — the model re-typing every
 //! row it was not touching, any of which it could get wrong. This edits only
 //! the rows asked for and leaves every other line of the note byte for byte.

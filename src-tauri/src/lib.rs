@@ -777,8 +777,8 @@ pub fn run() {
             }
 
             // The timeline lives in its own file beside the cache
-            // (docs/timeline-2026-09-17.md §4.7). Everything in it is derived
-            // from the cache, so a timeline that cannot be opened costs an
+            // (docs/features/timeline.md §1.2). Everything in it is derived
+            // from the vault, so a timeline that cannot be opened costs an
             // in-memory one that fills on first use, not the app.
             let timeline = crate::timeline::TimelineStore::open_in_app_data(app.handle())
                 .unwrap_or_else(|e| {
@@ -1407,7 +1407,7 @@ pub fn run() {
             syn::visual::look::syn_visual_looked,
             #[cfg(desktop)]
             syn::visual::store::syn_visual_export,
-            // Bước 0 of Syn's visuals: debug builds only.
+            // The first spike of Syn's visuals: debug builds only.
             #[cfg(debug_assertions)]
             syn::visual::spike::visual_spike_ping,
             #[cfg(debug_assertions)]

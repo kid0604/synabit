@@ -1,5 +1,5 @@
 /**
- * The formula language, read into a tree. `docs/rich-table-2026-10-05.md` §6.
+ * The formula language, read into a tree. `docs/features/rich-table.md` §4.
  *
  *     ROUND([Đơn giá] * [Số lượng] * (1 - [Giảm giá]), 0)
  *     [Số tiền] / SUM(table[Số tiền])

@@ -65,8 +65,8 @@ const EVENT_ROWS = {
  *
  * Written out rather than faked loosely, because the prefix is the whole of
  * how `refusalText` tells a refusal from a crash: without it the screen falls
- * back to `said()` and shows the raw shape, which is the bug §27 of
- * `docs/query-grammar-2026-09-20.md` was written to close.
+ * back to `said()` and shows the raw shape, which is the bug the wire format
+ * in `docs/query-grammar.md` §6.1 was made to close.
  */
 const REFUSED = (name: string, ...args: string[]) => ({
     code: `REFUSED:${name}`,
@@ -205,8 +205,8 @@ describe('Each half refuses on its own', () => {
         await wrapper.find('[data-search-tab][data-tab="events"]').trigger('click');
         // The locale sentence with the field filled in — not the raw
         // shape. The `REFUSED:` prefix is what picks one over the other, and
-        // without it the screen shows JSON, which is the bug §27 of
-        // `docs/query-grammar-2026-09-20.md` closed.
+        // without it the screen shows JSON, which is the bug the wire format
+        // in `docs/query-grammar.md` §6.1 closed.
         const why = wrapper.find('[data-events-refused]').text();
         expect(why).toContain('about the timeline');
         expect(why).toContain('#');

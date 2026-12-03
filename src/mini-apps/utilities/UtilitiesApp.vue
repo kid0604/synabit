@@ -11,7 +11,7 @@
  * "Choose files…", they open "What to do with these?" (`SmartDrop`). Dropped
  * on an open tool, they join it.
  *
- * Design: `docs/utilities-2026-11-11.md` §5; the engine is
+ * Design: `docs/features/utilities.md` §6.1; the engine is
  * `src-tauri/src/utilities`.
  */
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue';

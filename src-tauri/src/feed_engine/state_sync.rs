@@ -3,9 +3,9 @@
 //! Which articles have been read, starred or saved for later lives in SQLite,
 //! which is local — so reading fifty things on the desktop left the phone
 //! showing fifty unread. Putting that state in a shared file instead would run
-//! straight into the thing that makes `sources.json` dangerous: the sync layer
-//! merges text character by character, and a document two devices rewrite
-//! constantly does not survive that.
+//! straight into the thing that makes `sources.json` dangerous: a JSON file
+//! syncs whole, last writer wins (unless `sync::core::merge::is_merged` names
+//! it), so a document two devices rewrite constantly loses one side's edits.
 //!
 //! So each device writes only its own file, `Feeds/state/<deviceId>.json`, and
 //! reads everybody's. A file with one writer has nothing to merge, and the
@@ -42,8 +42,8 @@ pub struct ArticleState {
 }
 
 /// A whole device's decisions. `BTreeMap` so the file is ordered: an ordered
-/// document changes in one place when one entry changes, which is what keeps
-/// the character-level sync diff small.
+/// document changes in one place when one entry changes, which keeps the
+/// file's diff small.
 pub type StateMap = BTreeMap<String, ArticleState>;
 
 fn state_dir(vault_path: &str) -> PathBuf {

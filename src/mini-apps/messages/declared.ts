@@ -5,7 +5,7 @@
  * `commands::connector::DeclaredView` in Rust. Everything the approval card
  * shows comes from these — from the declaration, as Rust read it — and never
  * from anything a model wrote in a message. See
- * `docs/syn-connectors-2026-10-08.md` §4.2.
+ * `docs/syn/connectors.md` §11.1.
  */
 
 export type Effect = 'read' | 'read_attested' | 'write' | 'irreversible';

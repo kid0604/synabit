@@ -14,7 +14,7 @@
 //! versions this device has held. No key is needed, so it works while the
 //! Safe is locked, which is most of the time sync runs.
 //!
-//! # The rule (section 5.6 of the design, as revised in section 24)
+//! # The rule (`docs/features/safe.md` §8.1)
 //!
 //! * A different Safe, a header that does not match the file name, bytes that
 //!   do not parse, or a revision that jumps implausibly far: **refused**, and
@@ -44,7 +44,7 @@
 //! # Where "what this device has seen" lives
 //!
 //! `.synabit/safe/seen.json`, per device and never synced — a dotdir. In the
-//! clear, unlike the design's first draft: it has to be read while the Safe
+//! clear, unlike Safe's first design: it has to be read while the Safe
 //! is locked, and it holds item ids, revision numbers and hashes of files
 //! that sit encrypted beside it. Losing it costs only rollback protection
 //! until the items are next written or read.

@@ -36,8 +36,8 @@ const props = defineProps<{
    */
   groupBy?: string;
   /**
-   * Whether a row may be put away. See `shared/putAway` — and `DatedView` for
-   * why the caller is asked rather than the view assuming.
+   * Whether a row may be put away. See `DatedView` for why the caller is asked
+   * rather than the view assuming; no caller sets it today.
    */
   offerPutAway?: boolean;
 }>();

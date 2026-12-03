@@ -6,7 +6,7 @@
  * name and what it is for, and can remind or ask about it. Usable: Syn may
  * have it sent — only to the connectors ticked here, and only after the user
  * says yes to each one the first time. Syn never sees the value in any of the
- * three. Section 8.2 of `docs/safe-2026-09-28.md`.
+ * three. `docs/features/safe.md` §10.1.
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';

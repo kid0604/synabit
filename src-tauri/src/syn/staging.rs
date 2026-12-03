@@ -1,9 +1,11 @@
 //! Transactions Syn prepared, waiting for the person in Finance.
 //!
-//! Scenario 25 of `docs/syn-connectors-2026-10-08.md`: a bank statement, read
-//! as a table, becomes transactions — but never straight into the ledger.
-//! Finance is a kind of data the app trusts to compute with (lesson S4), and a
-//! statement is somebody else's file. So Syn *stages*: Rust writes the rows it
+//! `docs/syn/connectors.md` §10: a bank statement, read as a table, becomes
+//! transactions — but never straight into the ledger. Finance is a kind of
+//! data the app trusts to compute with (finding S4: a web page once forged a
+//! balance that way; `docs/syn-agent-review-2026-09-26.md`, retired;
+//! `git show 75e4989b:docs/syn-agent-review-2026-09-26.md`), and a statement
+//! is somebody else's file. So Syn *stages*: Rust writes the rows it
 //! was pointed at, in the columns the Finance import reads, into
 //! `.synabit/staging/`, and Finance offers them through the import preview it
 //! already has — which shows how each column was read, which rows it has seen

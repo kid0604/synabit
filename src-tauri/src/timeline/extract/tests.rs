@@ -270,8 +270,7 @@ fn every_note_is_read_now_and_nothing_the_reader_wrote() {
 }
 
 /// A moment kept from a conversation cannot be derived from the vault again,
-/// so the links it names are written when it is loaded. Sealing reads those
-/// links.
+/// so the links it names are written when it is loaded.
 #[test]
 fn an_accepted_moment_names_everyone_it_named() {
     let (_dir, vault_path) = vault();

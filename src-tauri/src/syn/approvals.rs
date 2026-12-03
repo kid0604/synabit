@@ -2,7 +2,7 @@
 //!
 //! # Why one file
 //!
-//! Five kinds of agreement are kept per device, never synced — a permission
+//! Eight kinds of agreement are kept per device, never synced — a permission
 //! given on the laptop is not one given on the phone, and a file that synced
 //! would let one device grant for another:
 //!

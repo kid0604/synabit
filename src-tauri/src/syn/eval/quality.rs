@@ -6,9 +6,10 @@
 //! Syn's visuals failing at three levels: they draw the topic rather than what
 //! the question wants seen, they are poorly presented, and they are wrong or
 //! contradict themselves. Fixing each example as it broke would never end.
-//! `docs/syn-visuals-quality-plan-2026-10-28.md` changes what is common to
-//! every question instead, and this is how a change is kept or dropped: by the
-//! score on all of these questions, ten of which no fix may look at.
+//! The guide, the kit and the self-check (`docs/syn/visuals.md` §3.1, §6, §8)
+//! change what is common to every question instead, and this is how a change
+//! is kept or dropped (`docs/syn/eval.md` §8): by the score on all of these
+//! questions, ten of which no fix may look at.
 //!
 //! # What each trial is scored on
 //!
@@ -37,7 +38,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// How a question is best explained (plan §2.1).
+/// How a question is best explained (`docs/syn/visuals.md` §3.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Pattern {
@@ -80,7 +81,7 @@ pub struct Question {
     pub field: &'static str,
     /// Never looked at one by one: only its share of the totals is read.
     pub held_out: bool,
-    /// Worked out by hand, 2026-10-28 (the plan's §1 and PR Q2). Empty where
+    /// Worked out by hand, 2026-10-28 (`docs/syn/eval.md` §8.1). Empty where
     /// the answer is a picture, or random.
     pub expected: &'static [Expected],
 }
@@ -105,7 +106,7 @@ pub fn questions() -> Vec<Question> {
 }
 
 const QUESTIONS: &[Question] = &[
-        // ── The seven of §1, with what they left open fixed ──
+        // ── The seven of 2026-10-27/28 (see the top), with what they left open fixed ──
         q("dijkstra", Step, "thuật toán", "Minh hoạ thuật toán Dijkstra từ A trên đồ thị này, có nút bước tiếp và lùi lại, và hiện bảng khoảng cách sau mỗi bước: A–B 4, A–C 2, C–B 1, B–D 5, C–D 8, C–E 10, D–E 2, D–F 6, E–F 3, E–G 1, F–G 4.",
           &[e("khoảng cách tới F", &[(13.0, 0.0)]), e("khoảng cách tới G", &[(11.0, 0.0)])]),
         q("pendulum", Explore, "vật lý", "Mô phỏng con lắc đơn, cho tao chỉnh chiều dài dây và góc thả, hiện chu kỳ. Bắt đầu ở dây 1 m, góc thả 30°.",
@@ -238,7 +239,7 @@ pub fn correct(question: &Question, numbers: &[f64]) -> Option<bool> {
 // ── The judge ──
 
 /// What the judge is told. Fixed: changed only before a measurement, never
-/// after one (the plan's §2.5).
+/// after one (`docs/syn/eval.md` §8.3).
 pub const RUBRIC: &str = "You grade an interactive visual that an assistant drew under its answer to a question. \
 The screenshot may show the chat around the visual, overlays such as a scroll button, or only part of the visual where \
 the screenshot was cut: ignore all of that, and grade only the part of the visual that is shown. Score three things from 0 to 2.\n\
@@ -429,7 +430,8 @@ pub struct Trial {
     pub correct: Option<bool>,
     pub judged: Option<Judged>,
     pub error: Option<String>,
-    /// The pattern the last visual's brief named; none before briefs (PR Q3).
+    /// The pattern the last visual's brief named; none in trials from before
+    /// briefs existed.
     #[serde(default)]
     pub chose: Option<String>,
 }

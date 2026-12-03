@@ -1,9 +1,9 @@
 /**
  * The chips, run against every question the Rust grammar is pinned to.
  *
- * The gate for step 4 in `docs/query-grammar-2026-09-20.md` §15.3 is that the
- * words → chips → words round trip stays exact for every question in §15.1 —
- * that is, for the corpus in `src-tauri/src/search_gate.txt`, which is the
+ * The gate in `docs/query-grammar.md` §9 is that the words → chips → words
+ * round trip stays exact for every question the Rust gate asks — that is, for
+ * the corpus in `src-tauri/src/search_gate.txt`, which is the
  * golden file the parser and both runners are held to.
  *
  * Reading that file rather than copying the questions is the point. A question

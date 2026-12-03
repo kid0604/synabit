@@ -16,7 +16,7 @@
  * The same line applies as everywhere else in this file's neighbourhood: the
  * button is the **app's**, offered because the block is a diagram. It is never
  * something the model asked for. See `keepAsNote` and
- * `docs/syn-the-conversation-2026-09-10.md` §2.
+ * `docs/syn/conversation.md` §2.
  */
 import { invoke } from '@tauri-apps/api/core';
 import { boardFromDiagram } from '../../shared/diagramToBoard';

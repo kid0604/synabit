@@ -3,8 +3,8 @@
 //! The unit the moment reader works on is a **block**, not a file — a
 //! paragraph, one item of a list with what is under it, a table. A file is
 //! written over many days; a block is written at one sitting, which is what
-//! lets it be put on the day it tells about. See §4 of
-//! `docs/timeline-extract-v3-2026-09-22.md`.
+//! lets it be put on the day it tells about. See §9.3 of
+//! `docs/features/timeline.md`.
 //!
 //! A block is known by the hash of its words once the markup is gone, so
 //! reformatting a paragraph is not writing a new one. A block that is most of
@@ -138,7 +138,7 @@ pub fn key(text: &str) -> String {
 ///
 /// Dice over the words, counted with repeats. A block that is 80% an older
 /// block is that block with a typo fixed or a clause added, and reading it
-/// again would propose again what was already proposed (§4.1).
+/// again would propose again what was already proposed (§9.5).
 pub fn similar(a: &str, b: &str) -> f64 {
     let words = |s: &str| -> HashMap<String, usize> {
         let mut bag = HashMap::new();

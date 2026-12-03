@@ -8,7 +8,7 @@
 //! TrueType font, which `lopdf` does not do. So the WebView draws the
 //! watermark — text in the system font, or a logo — on a canvas, and hands
 //! over its pixels. Here they become one image with an alpha mask, stored once
-//! and placed on every page (design §4.2). Text in a watermark cannot be
+//! and placed on every page. Text in a watermark cannot be
 //! selected; for a watermark that is what is wanted.
 //!
 //! # Page numbers are text

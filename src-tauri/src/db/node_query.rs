@@ -1,5 +1,7 @@
 //! Running a saved query over the `nodes` table.
 //!
+//! The grammar is `docs/query-grammar.md`; this runner is its §5.2.
+//!
 //! The search bar answers "which notes mention this"; a query answers "which
 //! notes *are* this" — every task still open, every meeting note from last
 //! month, every project over budget. The difference is that the second reads
@@ -74,7 +76,7 @@ pub struct QueryResult {
     /// at an internal ceiling. A count over the first five thousand events is
     /// a fine answer; a count over the first five thousand **presented as a
     /// count** is not. So when the ceiling bites, the answer carries a
-    /// sentence saying so, and the bar shows it.
+    /// sentence saying so. No screen shows it yet (§10).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
 }
@@ -291,7 +293,7 @@ impl Where {
                 let at = self.bind(comparable(&value));
                 format!("{read} {} {at}", op.as_sql())
             }
-            // `when:` — one word for both sources (§5).
+            // `when:` — one word for both sources (§3.4).
             //
             // A note's day is the `date` it carries, and failing that the day
             // it was made. Two conditions rather than a `COALESCE` because they
@@ -354,7 +356,7 @@ impl Where {
                 format!("id IN (SELECT item_id FROM search_index WHERE search_index MATCH {at})")
             }
             // A field belongs to a source, the way a column belongs to a table
-            // (§5). Reaching here with one of the timeline's roles means the
+            // (§3.3). Reaching here with one of the timeline's roles means the
             // question said `nodes` out loud — otherwise those words would have
             // chosen the other table themselves — so it is answered with a
             // sentence rather than dropped on the floor.
@@ -420,9 +422,9 @@ impl DbBridge {
             if order.1 { "DESC" } else { "ASC" }
         ));
 
-        // §8: with a pipeline, `limit:` is about the **final** answer, so the
-        // filter half runs to the internal ceiling instead and the pipeline
-        // does the limiting. Without one it is what it has always been.
+        // §8: with a pipeline the filter half runs to the internal ceiling
+        // instead, and `limit:` is applied nowhere — `| head n` cuts the
+        // answer. Without one it is what it has always been.
         let limit = if query.stages.is_empty() {
             query.limit.unwrap_or(MAX_QUERY_LIMIT).min(MAX_QUERY_LIMIT)
         } else {
@@ -574,7 +576,7 @@ mod tests {
         assert_eq!(found.rows[0].title, "mới");
     }
 
-    /// `when:` is one word for both sources (§5). On a note it is the note's
+    /// `when:` is one word for both sources (§3.4). On a note it is the note's
     /// own day — the `date` it carries, and failing that the day it was made.
     #[test]
     fn when_on_a_note_reads_the_day_it_carries_first_and_the_day_it_was_made_after() {

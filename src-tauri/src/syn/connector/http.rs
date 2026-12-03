@@ -1,7 +1,7 @@
 //! Carrying out a declared operation over HTTP.
 //!
 //! The executor for `transport: http`. What it may do is fixed here, not in
-//! the declaration: `docs/syn-connectors-2026-10-08.md` §3.1–3.2.
+//! the declaration: `docs/syn/connectors.md` §4.1.
 //!
 //! - **The host is the declaration's.** A value is only ever placed in a path
 //!   segment, a query value, a header value or a body, encoded for where it

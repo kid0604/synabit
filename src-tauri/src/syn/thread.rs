@@ -343,7 +343,9 @@ pub fn starting_body() -> &'static str {
 ///
 /// Threads are the same shape of bet: the model is *told* to write what it
 /// finds back into the thread, and being told is not the same as doing it —
-/// `docs/adr-rag-vs-agentic-2026-09-03.md` measured a prompt instruction that
+/// the RAG-vs-agentic ADR (retired;
+/// `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`) measured a
+/// prompt instruction that
 /// changed nothing at all and removed it again. So the question is not whether
 /// a thread reached the model. It is **how often a run that had one wrote
 /// anything back**, and until that number exists there is nothing to decide on.

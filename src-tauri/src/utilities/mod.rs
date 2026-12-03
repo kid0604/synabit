@@ -1,7 +1,7 @@
 //! Utilities: small tools for files — merge a PDF, split one, make a PDF out of
 //! photos — run on this machine, with nothing sent anywhere.
 //!
-//! Design: `docs/utilities-2026-11-11.md`. This module is the engine and has
+//! Design: `docs/features/utilities.md` (§1.2 maps this module). This module is the engine and has
 //! no Tauri in it; `commands::utilities` is the way in from the screen.
 //!
 //! - [`pdf`] puts pages from PDFs into new ones: merge, split, organize and

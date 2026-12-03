@@ -13,7 +13,7 @@
 // The host is the app: it answers `ui/initialize` with the theme and the
 // locale, resizes the frame to the height reported here, and puts a question
 // sent with `synabit.ask` in the chat box for the person to send — it never
-// sends one itself (decided 2026-10-26, plan §7).
+// sends one itself (decided 2026-10-26; `docs/syn/visuals.md` §6.1).
 (() => {
   'use strict';
   const html = document.documentElement;
@@ -163,8 +163,7 @@
   // claim something checkable — a derived number substituted back into the
   // equation it came from; `report`, the numbers it shows. `lint` looks at
   // what was drawn for faults that need no question to see: the ones the
-  // visuals of 2026-10-27/28 had (`docs/syn-visuals-quality-plan-2026-10-28.md`
-  // §2.3). Each check has a page in `e2e/visual-lint/` built from a visual
+  // visuals of 2026-10-27/28 had (`docs/syn/visuals.md` §8.1). Each check has a page in `e2e/visual-lint/` built from a visual
   // that had the fault.
   const expects = new Map();
   const reported = {};
@@ -519,7 +518,7 @@
   // Syn's visuals broke their presentation every time, each time a new way:
   // two measures on one axis, a scale with no axis, a label cut at the edge, a
   // slider with no value, a large number that repeats the slider
-  // (`docs/syn-visuals-quality-plan-2026-10-28.md` §2.4). Rules in a guide did
+  // (`docs/syn/visuals.md` §6.2). Rules in a guide did
   // not hold; parts that cannot be put together wrong do. Each is called with
   // the element to draw into and draws it whole; called again, it draws it
   // again from what it is given, so a visual redraws by calling it on `input`.
@@ -1029,10 +1028,10 @@
   //
   // The tax visual of 2026-10-28 drew the equilibrium from `(t + 120) / 5`, a
   // formula derived in the head with a 3 dropped; `compute` ran it faithfully.
-  // After Q4 its own `synabit.expect` caught the price, three times, and the
-  // model could not find the right formula to put in its place. These find
-  // the number from the model's own functions, so there is no formula to get
-  // wrong (plan 2026-10-28, §2.2).
+  // Once drafts were looked at before being kept, its own `synabit.expect`
+  // caught the price, three times, and the model could not find the right
+  // formula to put in its place. These find the number from the model's own
+  // functions, so there is no formula to get wrong (`docs/syn/visuals.md` §3.1, §6.2).
 
   const refuse = (what, why) => {
     throw new Error(`synabit.${what}: ${why}`);
@@ -1287,9 +1286,9 @@
   //
   // The Dijkstra of 2026-10-27 showed "∞" in its caption while its table at
   // step 0 already held B = 4, drew arrows on an undirected graph, and gave
-  // its nodes no colour for their state; another looped for ever stepping
-  // (plan 2026-10-28, §1). A stepper that only shows steps worked out before,
-  // and a graph drawn from its state, leave none of that to write.
+  // its nodes no colour for their state; another looped for ever stepping. A
+  // stepper that only shows steps worked out before, and a graph drawn from
+  // its state, leave none of that to write.
 
   const words = () =>
     String(context.locale).toLowerCase().startsWith('vi')

@@ -613,8 +613,9 @@ impl SecretManager {
 /// Safe's Secret Key is the first. It stays out of `AppSecrets` for three
 /// reasons: it must not share the blob's read-modify-write with every other
 /// setter; a Secret Key per Safe is a key per vault, which is a name, not a
-/// field; and later (section 6.7 of `docs/safe-2026-09-28.md`) it is the entry
-/// that wants access-control flags the shared blob does not.
+/// field; and later, for unlocking with biometrics (`docs/features/safe.md`
+/// §19), it is the entry that wants access-control flags the shared blob does
+/// not.
 impl SecretManager {
     /// `Ok(None)` when nothing is stored under `name`; `Err` when something may
     /// be and could not be read.

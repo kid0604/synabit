@@ -1,7 +1,7 @@
 //! Apple's Vision framework: the subject of a photo, and the text in a scan.
 //!
 //! Both run on the Neural Engine with models that ship in macOS, so there is
-//! nothing to download and nothing leaves the machine (design §3.2: RMBG-2.0 is
+//! nothing to download and nothing leaves the machine (RMBG-2.0 is
 //! non-commercial and 490 MB; Vision is already here).
 //!
 //! - **Subject:** `VNGenerateForegroundInstanceMaskRequest`, macOS 14 or later —

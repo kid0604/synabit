@@ -2,8 +2,8 @@
  * What the Utilities screen is doing: which tool is open, which files are in
  * it, what the options say, and where a run has got to.
  *
- * One tool is open at a time and it is one screen with four states (design
- * §5.3): `empty` (nothing to work on yet), `loaded`, `running`, `done`. Going
+ * One tool is open at a time and it is one screen with four states (`docs/features/utilities.md`
+ * §6.2): `empty` (nothing to work on yet), `loaded`, `running`, `done`. Going
  * back from `done` to `loaded` keeps the files and the options, so changing
  * one thing and running again does not mean starting over.
  *

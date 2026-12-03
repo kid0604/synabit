@@ -1,6 +1,6 @@
 //! Asking the timeline in the same words the vault is asked in.
 //!
-//! The design is `docs/nexus-lenses-2026-09-19.md`, step 1.
+//! The design is §5.3 of `docs/query-grammar.md`.
 //!
 //! # Why this exists
 //!
@@ -11,8 +11,9 @@
 //! component, two locale files and a command, which is why there were eight
 //! panels and still not enough.
 //!
-//! So the same [`ParsedQuery`] now carries six more words, and this runs them.
-//! Nothing about the old ones changes.
+//! So the same grammar ([`Query`]) carries six more words — `when:`, `with:`,
+//! `place:`, `about:`, `shape:`, `size:` (§3.3) — and this runs them over
+//! `events`. Nothing about the old ones changes.
 //!
 //! # One result shape, on purpose
 //!
@@ -127,7 +128,8 @@ const BY_DEFAULT: &[&str] = &["when", "title", "who"];
 /// Rows this asks for at once when the query did not say.
 const A_PAGEFUL: u32 = 200;
 
-/// Nothing may ask for the whole index in one go.
+/// Nothing may ask for the whole index in one go. Not reached today: `limit:`
+/// is already clamped to 500 when it is read (§8).
 const AT_MOST: u32 = 1000;
 
 /// Building the `WHERE` clause of a timeline question, one branch at a time.
@@ -253,7 +255,7 @@ impl Where<'_> {
             // refused. These are fields of a *node*, and an event is not one —
             // so asking `#gia-đình when:2019` used to drop the tag on the floor
             // and answer a question about the whole year instead. Dropping half
-            // a question is the one thing §9 will not have.
+            // a question is the one thing §6 will not have.
             (field, _) => {
                 return Err(AppError::Refused(Refusal::node_field_on_events(
                     field.written(),
@@ -284,8 +286,8 @@ pub fn run(store: &TimelineStore, query: &Query, named: &Named) -> AppResult<Que
     // Moments only. A task ticked off, a birthday, a job on somebody's page,
     // a note with a date in its name are facts about nodes: true, and shown
     // where those nodes are, but not the person's life told as a timeline.
-    // Half the old timeline was finished tasks. See §3 of
-    // `docs/timeline-extract-v3-2026-09-22.md`.
+    // Half the old timeline was finished tasks. See §1.1 of
+    // `docs/features/timeline.md`.
     let sql = format!(
         "FROM events e \
          WHERE e.kind = 'moment' \
@@ -313,8 +315,8 @@ pub fn run(store: &TimelineStore, query: &Query, named: &Named) -> AppResult<Que
     };
     let direction = if descending { "DESC" } else { "ASC" };
 
-    // §8: with a pipeline, `limit:` is about the **final** answer, so the
-    // filter half runs to the internal ceiling instead.
+    // §8: with a pipeline the filter half runs to the internal ceiling
+    // instead, and `limit:` is applied nowhere — `| head n` cuts the answer.
     let limit = if query.stages.is_empty() {
         query.limit.unwrap_or(A_PAGEFUL).min(AT_MOST)
     } else {
@@ -519,7 +521,7 @@ mod tests {
         assert_eq!(crate::query::parse("nodes when:2019").source_of(), crate::query::Source::Nodes);
     }
 
-    /// The two words §11 renamed say so, rather than quietly becoming a filter
+    /// The two renamed words (§5.1) say so, rather than quietly becoming a filter
     /// on a frontmatter key of that name and answering 0.
     #[test]
     fn the_old_spellings_say_what_they_are_now_called() {

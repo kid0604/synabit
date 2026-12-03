@@ -99,7 +99,7 @@ fn the_directory_knows_nicknames_family_and_who_is_writing() {
 
 // ─── Days ────────────────────────────────────────────────────────
 
-/// A daily note is about its day, however late it was typed (§4.2): six of
+/// A daily note is about its day, however late it was typed (§9.4): six of
 /// forty-one blocks on the real vault were typed the morning after.
 #[test]
 fn a_daily_note_puts_every_block_on_its_day() {
@@ -156,7 +156,7 @@ fn a_block_of_any_other_note_is_on_the_day_it_was_written() {
 
 /// Everything written on a day goes into that day's bag: the note's
 /// sentences, the task ticked off, the calendar entry — each a block, each
-/// something the reading may quote (§14, chốt 2026-09-23).
+/// something the reading may quote (§9.2, §9.6).
 #[test]
 fn new_blocks_go_into_the_bag_of_their_day() {
     let (_dir, vault_path) = vault();
@@ -775,7 +775,7 @@ fn what_is_left_to_read_is_counted_by_the_day_without_opening_a_note() {
     assert_eq!((left.days, left.old_version), (0, 0), "{left:?}");
 }
 
-/// The golden set of §10, read by the real model. Spends real credit, and
+/// The golden set of §16, read by the real model. Spends real credit, and
 /// writes nothing: it prints what each day would propose and what each gate
 /// left out, for a person to judge.
 ///
@@ -1002,7 +1002,7 @@ mod live {
     }
 }
 
-// ─── When the source changes under a kept moment (§15) ──────────
+// ─── When the source changes under a kept moment (§9.10) ────────
 
 /// The block of the day's note the moment below was read from.
 fn first_block() -> String {
@@ -1182,7 +1182,7 @@ fn what_the_person_put_right_is_told_to_the_next_reading() {
     assert!(sent.contains("people \"Cam\" → Cam (con)"), "{sent}");
 }
 
-/// A correction is the person's decision (§4.7, tier 2): deleting
+/// A correction is the person's decision (§1.2, tier 2): deleting
 /// `timeline.db` must not take it.
 #[test]
 fn a_correction_survives_the_index_being_deleted() {

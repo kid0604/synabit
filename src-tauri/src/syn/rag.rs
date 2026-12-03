@@ -3101,7 +3101,9 @@ mod rag_vs_agentic {
     /// rule correctly and the rule is not held. Both obvious fixes were tried
     /// and measured, and both cost more than they buy — see
     /// `how_much_of_the_question_each_hit_matched` for the numbers and
-    /// `docs/adr-rag-vs-agentic-2026-09-03.md` for why nothing was tuned on
+    /// the RAG-vs-agentic ADR (retired;
+    /// `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`) for why
+    /// nothing was tuned on
     /// five questions from one seeded vault.
     ///
     /// ```bash

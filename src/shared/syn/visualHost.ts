@@ -10,13 +10,13 @@
  *   rather than what its URL said.
  * - `ui/notifications/size-changed` — the frame is resized to it, capped.
  * - `ui/message` — a question the visual asks back. It goes into the chat box
- *   for the person to send; it is never sent from here (plan §7, decision 2):
+ *   for the person to send; it is never sent from here (`docs/syn/visuals.md` §6.1):
  *   a visual drawn after reading a page could otherwise talk to Syn by itself.
  * - `synabit/error` — shown under the frame, so a broken visual says so.
  *
  * Nothing is ever sent *into* the frame but the theme and the locale. The
  * frame is the one thing in the app that runs code a model wrote, and on
- * macOS the invoke key is what keeps it from the app's commands (plan §8); a
+ * macOS the invoke key is what keeps it from the app's commands (`docs/syn/visuals.md` §5.5); a
  * host that sent it anything more would be a host that could send that.
  */
 

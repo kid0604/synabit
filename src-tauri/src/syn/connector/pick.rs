@@ -5,7 +5,7 @@
 //! declaration says where the records are (`each`), which columns to take and
 //! what to call them (`pick`), which inner list to spread into one row per item
 //! (`explode`), and how to tell that the API cut an inner list short
-//! (`truncated_when`). See `docs/syn-connectors-2026-10-08.md` §3.3.
+//! (`truncated_when`). See `docs/syn/connectors.md` §4.5.
 //!
 //! Nothing here can fail an answer: a path that finds nothing is an empty
 //! cell, and a value of the wrong kind is an empty cell counted in `missing`.

@@ -1,7 +1,7 @@
 //! "Syn kể lại": a few sentences about a relationship, every one resting on a
 //! record.
 //!
-//! The design is §6 of `docs/timeline-2026-09-17.md`: Syn tells, it is not the
+//! The design is §13.3 of `docs/features/timeline.md`: Syn tells, it is not the
 //! source, and a memory it made up is worse than a gap.
 //!
 //! # The rule, enforced by code
@@ -288,7 +288,7 @@ mod tests {
         assert_eq!(kept[1].sources, vec![2, 3]);
     }
 
-    /// The gate for Nhát D: not one sentence without a source is kept.
+    /// The gate for §13.3: not one sentence without a source is kept.
     #[test]
     fn a_sentence_that_cites_nothing_is_not_kept() {
         let reply = "Hai người quen nhau năm 2013 [1]. Họ rất thân với nhau. Tuấn dự đám cưới năm 2016 [2][3].";

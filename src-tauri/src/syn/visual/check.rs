@@ -6,7 +6,7 @@
 //! a script from a CDN, an image from the web, a form — so it fixes the visual
 //! rather than the person meeting a blank one. Google's generative UI does the
 //! same after the fact (arXiv 2604.09577, its post-processors); here the model
-//! fixes it itself, up to twice a visual (plan, PR 4).
+//! fixes it itself, up to twice a visual (`docs/syn/visuals.md` §3.2).
 //!
 //! A **problem** keeps the visual from being kept. A **warning** is kept with
 //! it and told to the model: something the frame will refuse, which the

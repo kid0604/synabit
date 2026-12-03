@@ -1,4 +1,4 @@
-//! The format, held to the design and frozen.
+//! The format, held to `docs/features/safe.md` §3 and frozen.
 //!
 //! Two kinds of test live here. Most say what must be true of any correct
 //! implementation — a wrong password is told apart from a damaged file, no
@@ -86,7 +86,7 @@ fn body(content: ItemContent) -> Vec<u8> {
 
 #[test]
 fn the_layout_constants_match_the_design() {
-    // Section 5.2 and 5.3 of the design draw these offsets. If a field is
+    // `docs/features/safe.md` §3.2 and §3.3 draw these offsets. If a field is
     // added, the drawing changes first.
     assert_eq!(KEYSET_AAD_LEN, 110);
     assert_eq!(KEYSET_LEN, 182);

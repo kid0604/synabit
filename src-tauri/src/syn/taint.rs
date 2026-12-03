@@ -46,7 +46,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// connector to read more — list the projects, then the issues of one — and a
 /// run that has read anything else may not reach a connector at all. What it
 /// read was already that server's; asking it again for more sends nothing to
-/// anyone who did not have it. `docs/syn-connectors-2026-10-08.md` §3.5.
+/// anyone who did not have it. `docs/syn/connectors.md` §8.1.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Origin {
     /// A page, a feed, a file, a forwarded message, retrieved context.
@@ -432,7 +432,9 @@ pub fn note_stamp(taint: &Taint, properties: &serde_json::Value) {
 /// The connectors whose mirrored notes `text` shows, by their paths
 /// (`connector::mirror::path_for`). A mirrored note is that connector's
 /// words wherever it is read from — a tool, retrieval — as its answer was
-/// (lesson S5).
+/// (finding S5: a feed reached through retrieval once tainted nothing;
+/// `docs/syn-agent-review-2026-09-26.md`, retired;
+/// `git show 75e4989b:docs/syn-agent-review-2026-09-26.md`).
 pub fn mirrored_in(text: &str) -> Vec<String> {
     static RE: std::sync::LazyLock<regex::Regex> =
         std::sync::LazyLock::new(|| regex::Regex::new(r"/mirror-([a-z0-9_]{1,20})/[0-9a-f]{16}\.md").expect("pattern"));

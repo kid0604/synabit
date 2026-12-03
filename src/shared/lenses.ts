@@ -1,7 +1,9 @@
 /**
  * Thấu kính — a saved question, kept as an ordinary node.
  *
- * The design is `docs/nexus-lenses-2026-09-19.md`, step 2.
+ * The design is §5 of `docs/features/nexus.md`. No screen shows a shelf of
+ * lenses today (§5.2): `KeepAsLens` writes them, and the reading half here is
+ * kept for when one does.
  *
  * # Why a node, and why that costs almost nothing
  *
@@ -22,8 +24,8 @@ import type { QueryResult } from './views/types';
 /**
  * How a lens wants its answer drawn.
  *
- * `dated`, `list` and `table` have renderers today (`views/shapeFor`). The
- * rest are named in §7 of the design and arrive with the transforms that
+ * `dated`, `list` and `table` have renderers today (`views/shapeFor`, §6). The
+ * rest are named here and arrive with the transforms that
  * produce their data; a lens carrying one of them falls back to `auto` until
  * then, which is the reading that shows the person their answer rather than
  * an error.
@@ -46,7 +48,7 @@ const COLUMNS = ['title', 'query', 'render', 'icon'] as const;
 
 // `nodes` first: a shelf is a list of saved questions, which are nodes, and
 // naming the table means the question cannot drift to the timeline if a word
-// in it ever changes meaning (§4).
+// in it ever changes meaning (`docs/query-grammar.md` §2).
 export const SHELF_QUERY = `nodes type:lens columns:${COLUMNS.join(',')} sort:title limit:100`;
 
 /**
@@ -115,15 +117,18 @@ export function nameFor(query: string): string {
 }
 
 /**
- * Two questions, so the bar is not empty — and only two.
+ * Two questions, so the bar is not empty — and only two. (There is no bar on
+ * screen today; see §5.2.)
  *
  * # Why not twelve
  *
- * §8 promised a dozen: *"a new vault comes with about twelve lenses, and they
+ * The first design (`docs/nexus-lenses-2026-09-19.md` §8, retired;
+ * `git show 75e4989b:docs/nexus-lenses-2026-09-19.md`) promised a dozen:
+ * *"a new vault comes with about twelve lenses, and they
  * can be edited — that is the curriculum."* Built and looked at, twelve was a
  * wall of chips across the bottom of the screen, and a wall of chips is
  * **the same thing as the eight panels** this whole design was written to get
- * rid of. §2 of that document diagnosed the panels as a symptom; twelve
+ * rid of. Its §2 diagnosed the panels as a symptom; twelve
  * starters is the symptom coming back wearing the cure's clothes.
  *
  * The principle, in the words it was corrected with: *build the database in

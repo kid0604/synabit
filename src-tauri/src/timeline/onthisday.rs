@@ -1,9 +1,12 @@
 //! "Ngày này, những năm trước".
 //!
-//! The design is §7.1 of `docs/timeline-2026-09-17.md`, and it is the first
-//! thing in the app that speaks without being asked. It is deliberately small,
-//! because it is the test of §6: if the literary contract cannot survive a
-//! feature this simple, it will not survive the ones after it.
+//! The design is §14.2 of `docs/features/timeline.md`. It was written as the
+//! first thing in the app that speaks without being asked; today no command
+//! calls [`look_back`], and the way to it in the app is the query
+//! `when:same-day-as(today)`, with `sentences` feeding `explode sentences`.
+//! It is deliberately small, because it is the test of §1.4: if quoting
+//! rather than retelling cannot survive a feature this simple, it will not
+//! survive the ones after it.
 //!
 //! # The one rule
 //!
@@ -14,15 +17,15 @@
 //! *"a lovely memory of your father"* over the sentence about the father, and
 //! the sentence was the only thing worth having.
 //!
-//! So when there is nothing to quote, this returns nothing. §6.1's last row:
-//! be silent rather than fill the space.
+//! So when there is nothing to quote, this returns nothing: be silent rather
+//! than fill the space.
 //!
 //! # Never twice in one year, without remembering anything
 //!
-//! §7.1 forbids raising the same thing twice in a year. The obvious way is to
+//! §14.2 forbids raising the same thing twice in a year. The obvious way is to
 //! write down what was shown — and it is the wrong way, because that record is
 //! not derivable from the vault, so it belongs to neither tier 2 nor tier 3
-//! (§4.7): rebuild the index and the app starts repeating itself, or keep it in
+//! (§1.2): rebuild the index and the app starts repeating itself, or keep it in
 //! the vault and every render writes a file.
 //!
 //! Instead the rule holds by arithmetic. A thing is offered only on the
@@ -34,12 +37,12 @@
 //! # What is refused, and why each one
 //!
 //! - **A day of nothing but finished tasks.** That is a work log, not a memory.
-//!   §7.1 names it, and on this vault it is most days: 102 of 166 rows are
+//!   §14.2 names it, and on this vault it is most days: 102 of 166 rows are
 //!   tasks.
-//! - **Anything sealed or hushed.** Through [`super::quiet::allow`], the one
+//! - **Anything hushed.** Through [`super::quiet::allow`], the one
 //!   road, so that this feature cannot be the one that forgot.
 //! - **Anything that cannot be quoted.** A line that leads nowhere should not
-//!   appear at all (§10).
+//!   appear at all.
 
 use chrono::{Datelike, NaiveDate};
 
@@ -57,8 +60,8 @@ const ENOUGH_WRITING: usize = 40;
 
 /// The most a quote may run to before it is cut at a word.
 ///
-/// §6.2 asks for one or two sentences; anything longer is for the person to
-/// open and read themselves.
+/// One or two sentences is what a look back shows; anything longer is for
+/// the person to open and read themselves.
 const LONGEST_QUOTE: usize = 220;
 
 /// One thing worth handing back, in the person's own words.
@@ -71,7 +74,7 @@ pub struct Looking {
     pub title: String,
     /// Verbatim. Never written by anything but the person.
     pub quote: String,
-    /// Where to open, so every line leads back to its source (§10).
+    /// Where to open, so every line leads back to its source.
     pub node_id: String,
     pub kind: String,
 }
@@ -148,7 +151,7 @@ fn quotable<'a>(cache: &DbBridge, held: &'a [Event]) -> Option<(&'a Event, Strin
         if let Some(quote) = read_quote(cache, source) {
             return Some((event, quote));
         }
-        // §7.1 admits a day on a photograph alone. Its caption is what the
+        // §14.2 admits a day on a photograph alone. Its caption is what the
         // person wrote about it, and a picture with nothing written on it has
         // nothing to say.
         if event.node_type == "file" && a_picture.is_none() {
@@ -178,7 +181,7 @@ fn read_quote(cache: &DbBridge, node_id: &str) -> Option<String> {
 /// Markdown furniture is stepped over rather than cleaned up: a heading, a
 /// checkbox, a quote marker or a bare link is not a sentence anybody wrote to
 /// be read back to them. What is returned is a slice of the file, never
-/// anything assembled — the moment this starts composing, §6.1 is broken.
+/// anything assembled — the moment this starts composing, §1.4 is broken.
 pub(crate) fn first_sentences(content: &str) -> Option<String> {
     let line = content
         .lines()
@@ -220,8 +223,8 @@ pub(crate) fn stands_alone(text: &str) -> bool {
 /// One thing differs, and it has to. [`first_sentences`] trims an over-long
 /// quote and marks the trim with an ellipsis, which is honest when the app is
 /// showing one line of a long day. Here an over-long sentence is **dropped**
-/// instead, because §16 Bước 6 asks that every line of a year match the vault
-/// byte for byte and an ellipsis is a character the person did not write. The
+/// instead, because every line of a year has to match the vault byte for
+/// byte and an ellipsis is a character the person did not write. The
 /// real vault caught this: a pasted SharePoint link came back trimmed, and so
 /// matched nothing. A year is fifteen sentences out of hundreds; declining the
 /// unwieldy ones costs nothing.
@@ -415,8 +418,8 @@ mod tests {
         assert_eq!(years_between("2030-05-14", day("2026-05-14")), None);
     }
 
-    /// §16 Bước 4's gate, end to end: everything offered quotes a real
-    /// sentence; nothing sealed or hushed gets through; and a day of nothing
+    /// The gate of §14.2, end to end: everything offered quotes a real
+    /// sentence; nothing hushed gets through; and a day of nothing
     /// but finished tasks is never offered.
     #[test]
     fn nothing_reaches_the_screen_without_a_quote_and_without_consent() {
@@ -428,7 +431,7 @@ mod tests {
                 "Sáng nay đi bộ với bố, ông kể chuyện năm 54. Trời lạnh hơn mọi khi.",
                 json!({ "date": "2020-05-14" }),
             ),
-            // A day of nothing but work: §7.1 refuses it outright.
+            // A day of nothing but work: §14.2 refuses it outright.
             note(
                 "Notes/2021-05-14.md",
                 "2021-05-14",
@@ -496,7 +499,7 @@ mod tests {
         assert!(!days.contains(&"2024-05-14"), "what was hushed is gone: {days:?}");
     }
 
-    /// §16 Bước 4's gate on the real vault, read only: walk every day of the
+    /// The gate of §14.2 on the real vault, read only: walk every day of the
     /// year and check the three promises against what a person actually wrote.
     ///
     ///   SYN_PROBE_CACHE=/path/to/a/copy/of/vault_cache.db \

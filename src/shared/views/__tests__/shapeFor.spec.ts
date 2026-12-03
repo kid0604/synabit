@@ -65,7 +65,7 @@ describe('An answer choosing its own shape', () => {
 
   // ─── A tally, which is what `| stats` makes ─────────────────
 
-  /// §7: `stats count by month` answers a question about proportion, and a
+  /// `docs/features/nexus.md` §6.2: `stats count by month` answers a question about proportion, and a
   /// column of digits makes the reader do the comparing.
   it('draws a heap of labels with a number against each as bars', () => {
     const tally = answer(['month', 'count'], [['2019-11', '3'], ['2021-03', '1']]);

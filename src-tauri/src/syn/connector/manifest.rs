@@ -2,7 +2,7 @@
 //!
 //! # What this is
 //!
-//! `docs/syn-connectors-2026-10-08.md` §3: a connector is a *bản khai* — which
+//! `docs/syn/connectors.md` §2: a connector is a *bản khai* — which
 //! host, which secret, which operations, whether each reads or writes, what
 //! request each sends and what to take from the answer — and Rust carries it
 //! out with a fixed set of executors. The person approves the declaration, on
@@ -20,7 +20,7 @@
 //! requirement `recipe.rs` states for itself. Paging, a job, a fan-out are the
 //! executor's own patterns with ceilings, declared by parameter. A declaration
 //! that wants more is refused with [`NEEDS_LOGIC`], and those refusals are
-//! counted: three real ones are the gate for a `script` tier (plan, step 11).
+//! counted: real ones are what would justify a `script` tier (`docs/syn/connectors.md` §2.7).
 //!
 //! # What this module decides and what it does not
 //!

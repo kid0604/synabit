@@ -191,7 +191,7 @@ declare module '@tiptap/core' {
  * instead of it. The node holds the Markdown it came from — the pipe table
  * and the `<!-- rich-table` comment — and writes that back untouched until
  * somebody edits it, so opening and saving a note never rewrites a table.
- * `docs/rich-table-2026-10-05.md`.
+ * `docs/features/rich-table.md` §8.1.
  */
 export interface RichTableOptions {
   /** Notes whose title matches, for a Note column's picker. The editor that mounts this provides it. */

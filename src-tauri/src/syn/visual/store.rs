@@ -2,7 +2,7 @@
 //!
 //! # Why a node, and why not in `Syn/`
 //!
-//! Every visual Syn draws is kept (plan §7, decision 4): a conversation opened
+//! Every visual Syn draws is kept (`docs/syn/visuals.md` §9): a conversation opened
 //! again shows its visuals, and Nexus finds one by its title. A node is how
 //! anything in the vault is found, synced and versioned, and `.md` is one of
 //! the three formats sync carries (`sync::utils::is_syncable_document`), so a
@@ -15,7 +15,7 @@
 //!
 //! The model never writes one directly. `syn_*` kinds are reserved
 //! (`taint::reserved_type`): `create_node` and `update_node` refuse them, and
-//! `show_visual` (PR 4) is the one door, after `check`.
+//! `show_visual` is the one door, after `check`.
 
 use std::path::Path;
 
@@ -31,7 +31,7 @@ pub const TYPE: &str = "syn_visual";
 pub const KINDS: &[&str] = &["diagram", "chart", "explainer", "simulation"];
 
 /// How a visual explains, which decides the part of the guide it was drawn
-/// with and what it must have (plan 2026-10-28, §2.1). Kept short: one is added
+/// with and what it must have (`docs/syn/visuals.md` §3.1). Kept short: one is added
 /// only when the measured questions have a group none of these fits.
 pub const PATTERNS: &[&str] = &["step", "compare", "decompose", "zoom", "areas", "explore"];
 

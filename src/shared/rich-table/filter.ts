@@ -1,14 +1,14 @@
 /**
- * A view's filter: conditions joined by `and`, written in the formula
- * language the table will have in phase 2 —
+ * A view's filter: one expression in the formula language —
  *
  *     [Số tiền] > 100000 and [Loại] = "Ăn uống" and not ISBLANK([Hạn])
  *
- * Phase 1 reads and writes only that much of the language: one column, one
- * comparison, `and` between. A filter it cannot read — `or`, arithmetic, a
- * later version's functions — is kept exactly as written and not applied,
- * because applying half of somebody's filter is worse than showing them all
- * the rows and saying so. `docs/rich-table-2026-10-05.md` §3.6, §7.2.
+ * This reads and writes the part of it the filter bar shows as pills: one
+ * column, one comparison, `and` between. A filter beyond that — `or`,
+ * arithmetic, functions — is kept exactly as written and run as a formula
+ * instead (`formulaFilter`, from `view.ts`); one that will not compile is not
+ * applied at all, because applying half of somebody's filter is worse than
+ * showing them all the rows and saying so. `docs/features/rich-table.md` §6.2.
  */
 import {
   dateOf, dateValue, formatDateRaw, formulaKind, isBlank, isChecked, itemsOf, numberOf,

@@ -4,8 +4,8 @@
 //! university"*, *"around 2012"*. So a time on the timeline is always a span
 //! with a precision, and questions are answered by whether two spans overlap,
 //! never by whether two dates are equal. Asking about May 2016 finds
-//! `2016-05-14`, `2016-05` and `2016` alike. See `docs/timeline-2026-09-17.md`
-//! §4.4.
+//! `2016-05-14`, `2016-05` and `2016` alike. See `docs/features/timeline.md`
+//! §6.1.
 //!
 //! | written | span | precision |
 //! | --- | --- | --- |
@@ -75,9 +75,10 @@ pub fn open_end() -> NaiveDate {
 
 /// The month and day a text names, with the year taken off: `11-05`.
 ///
-/// §6.2. `same-day-as(today)` is the whole of "this day in other years", and
-/// it is a **day of the year**, not a span — which is why it cannot be
-/// answered by the same comparison every other `when:` uses.
+/// `same-day-as(today)` is the whole of "this day in other years"
+/// (`docs/query-grammar.md` §3.4), and it is a **day of the year**, not a
+/// span — which is why it cannot be answered by the same comparison every
+/// other `when:` uses.
 pub fn same_day_as(text: &str) -> Option<String> {
     Some(parse(text)?.from.format("%m-%d").to_string())
 }
@@ -86,7 +87,8 @@ pub fn same_day_as(text: &str) -> Option<String> {
 ///
 /// One string in one place: three commands used to each keep their own list of
 /// examples, and two of them still offered `2016-05-01/2016-06-30` and
-/// `"last year"` — a separator §11 replaced and a spelling that never parsed.
+/// `"last year"` — a separator since replaced by `..` and a spelling that
+/// never parsed.
 /// An error message that teaches the wrong syntax is worse than one that
 /// teaches none.
 pub const HOW_TO_WRITE_ONE: &str =
@@ -126,8 +128,8 @@ pub fn parse_written(text: &str) -> Option<Span> {
         return widen(parse_point(inner.trim())?);
     }
 
-    // `..` first, and `/` still after it: §11 renames the range separator
-    // because `2016-05/2016-06` reads as a day-and-month to most of the world,
+    // `..` first, and `/` still after it: `..` is the range separator
+    // (`docs/query-grammar.md` §3.4) because `2016-05/2016-06` reads as a day-and-month to most of the world,
     // but a query somebody saved last week is still a question they meant.
     let halves = text
         .split_once("..")
@@ -148,8 +150,9 @@ pub fn parse_written(text: &str) -> Option<Span> {
 ///
 /// These are what `date:today` promised and never delivered — it parsed three
 /// of these words into a field no runner ever read, so `date:today` matched
-/// the entire vault. §11 points that spelling at `when:`, which means `when:`
-/// has to actually answer it.
+/// the entire vault. Now `date:` is a frontmatter key like any other and these
+/// words belong to `when:` (`docs/query-grammar.md` §3.2, §3.4), which has to
+/// actually answer them.
 ///
 /// # There is a second reader of words like these, on purpose
 ///
@@ -321,7 +324,7 @@ mod tests {
         }
     }
 
-    /// §11 points `date:today` at `when:today`, so `when:` has to answer it.
+    /// `when:today` and the other named words (`docs/query-grammar.md` §3.4).
     /// Told what day it is rather than asking, so this is arithmetic and not a
     /// test that happens to pass until December.
     #[test]
@@ -342,7 +345,7 @@ mod tests {
         assert_eq!(on("LAST-YEAR"), on("last-year"), "the words are not shouted at");
     }
 
-    /// §11 renames the range separator, and keeps reading the old one: a query
+    /// `..` is the range separator, and the old `/` is still read: a query
     /// somebody saved last week is still a question they meant.
     #[test]
     fn a_range_is_written_with_two_dots_and_still_read_with_a_slash() {

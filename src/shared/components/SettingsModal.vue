@@ -114,7 +114,8 @@ watch([simpleMode, settingsTab], ([on, tab]) => {
  * next stretch of work on whether anybody actually saves a view, and this app
  * sells "zero telemetry" as a promise rather than an omission — so the number
  * is computed from nodes already in the vault and displayed to the one person
- * entitled to it. See `docs/adr-measuring-the-slope-2026-08-29.md`.
+ * entitled to it. See the measuring-the-slope ADR (retired;
+ * `git show 06113e49^:docs/adr-measuring-the-slope-2026-08-29.md`).
  *
  * The line is also the only place in the product that mentions views can be
  * pinned at all, which is the slope's real problem: the rungs exist and

@@ -16,7 +16,7 @@ describe("the app's answers to a visual's frame", () => {
     expect(e.height).toHaveBeenCalledWith(322);
   });
 
-  /** Decided 2026-10-26 (plan §7): a question a visual asks goes into the box, and nothing here sends it. */
+  /** Decided 2026-10-26 (`docs/syn/visuals.md` §6.1): a question a visual asks goes into the box, and nothing here sends it. */
   it('hands a question on for the chat box, trimmed, and answers that it was taken', () => {
     const e = events();
     const reply = answer({ jsonrpc: '2.0', id: 7, method: 'ui/message', params: { role: 'user', content: { type: 'text', text: '  Gấp đôi thì sao?  ' } } }, context, e);

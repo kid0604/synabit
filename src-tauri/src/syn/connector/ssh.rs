@@ -1,9 +1,8 @@
 //! Carrying out a declared operation over SSH: a fixed command on a machine
 //! the person owns — a Raspberry Pi on the desk, a NAS, a server.
 //!
-//! The executor for `transport: ssh`. `docs/syn-connectors-2026-10-08.md`
-//! §3.1 drew it; this is it. What it may do is fixed here, not in the
-//! declaration:
+//! The executor for `transport: ssh`, `docs/syn/connectors.md` §4.2. What it
+//! may do is fixed here, not in the declaration:
 //!
 //! - **The command is the declaration's.** Each operation names its program
 //!   and arguments as words; a `{{param}}` fills one word and nothing else.
@@ -90,8 +89,9 @@ pub const PREAMBLE: &str = r#"for d in "$HOME"/.nvm/versions/node/*/bin "$HOME/.
 /// with that, told the person it could not run `htop` rather than ask
 /// (2026-10-14). The person reads the line either way: this one is shown on
 /// the card exactly as it will run, asked about every time, never
-/// remembered, and a yes to it is a yes to that line alone (`gate`). Only in
-/// the app — a send is never offered to a routine or a chat.
+/// remembered, and a yes to it is a yes to that line alone (`gate`). Asked
+/// in the app, or from Telegram on a card on the phone; never offered to a
+/// routine, which has nobody to ask (`provider::ConnectorTools::definitions`).
 ///
 /// What only looks (`reads_only`) is a read, asked about once like any read
 /// of the machine.

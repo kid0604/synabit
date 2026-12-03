@@ -760,8 +760,8 @@ const handleSendMessage = async (text: string, images?: string[], replacing?: st
 /**
  * Open or close the browsing pane beside the conversation.
  *
- * The way in to `syn::pane`, and for now the only one — nothing in the engine
- * reaches for it yet. The share it reports is what `App.vue` uses to make room:
+ * The person's way in to `syn::pane`; Syn opens it too, when `browse` reads a
+ * page during a run (`syn::browser`). The share it reports is what `App.vue` uses to make room:
  * the app draws itself narrower, because on macOS the app's own webview cannot
  * be moved out of the way. See `shared/syn/pane`.
  */

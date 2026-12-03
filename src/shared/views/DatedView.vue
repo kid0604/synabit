@@ -2,7 +2,7 @@
 /**
  * An answer that has days in it, drawn down the days.
  *
- * The design is `docs/nexus-lenses-2026-09-19.md`, §7. A table hides the one
+ * The design is `docs/features/nexus.md` §6.3. A table hides the one
  * thing a question about time is asking: how the rows sit against each other
  * in time. Three things on one day and then nothing for five months is an
  * answer, and in a table it is four rows.
@@ -27,7 +27,8 @@ const props = defineProps<{
   /**
    * Whether a row may be put away — asked of the caller rather than assumed,
    * because a refusal is a decision about the timeline and this view also
-   * draws ordinary tables of notes. See `shared/putAway`.
+   * draws ordinary tables of notes. The `shared/putAway` this was written for
+   * is gone, and no caller sets it today.
    */
   offerPutAway?: boolean;
   /**

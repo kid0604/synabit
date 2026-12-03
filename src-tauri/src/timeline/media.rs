@@ -1,6 +1,6 @@
 //! Tier 1 for pictures and recordings: words that stand in for them.
 //!
-//! The design is §4.8.5 of `docs/timeline-2026-09-17.md`. A recording
+//! The design is §12 of `docs/features/timeline.md`. A recording
 //! gets a transcript with times; a photograph gets a sentence or two. Both are
 //! what make a picture findable, readable by Syn, and shown on a device that
 //! does not hold the file.
@@ -21,11 +21,12 @@
 //! the person runs on the same machine — any that speaks the OpenAI shape,
 //! `/v1/audio/transcriptions` — and an address that is not the machine itself
 //! is refused. Captions go to Ollama, and to nothing else. No library was added
-//! for either (§4.8.5: every crate is a size review for the Android build).
+//! for either (every crate is a size review for the Android build;
+//! `docs/ops/android-release.md` §9).
 //!
 //! # No faces
 //!
-//! Nothing here, or anywhere in the app, detects or recognises a face (§8.2):
+//! Nothing here, or anywhere in the app, detects or recognises a face (§1.4):
 //! `tests::nothing_in_the_app_detects_or_recognises_a_face` looks. The caption
 //! prompt tells the model not to say who anyone is.
 
@@ -59,7 +60,7 @@ pub const IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp"];
 pub const MAX_AUDIO_BYTES: u64 = 50 * 1024 * 1024;
 pub const MAX_IMAGE_BYTES: u64 = 12 * 1024 * 1024;
 
-/// Pictures further apart than this are two clusters (§4.8.5).
+/// Pictures further apart than this are two clusters.
 pub const MOMENT_GAP_HOURS: i64 = 3;
 
 /// The most files one automatic pass reads.
@@ -108,7 +109,7 @@ pub fn write_config(vault_path: &str, config: &mut Config, now: DateTime<Utc>) -
 }
 
 /// Whether an address is this machine. Anything else would send a recording
-/// of somebody's life somewhere they did not see it go (§8.6).
+/// of somebody's life somewhere they did not see it go (§12).
 pub fn is_loopback(address: &str) -> bool {
     let Ok(url) = url::Url::parse(address.trim()) else {
         return false;
@@ -138,7 +139,7 @@ pub fn failure_key(input: &MediaInput) -> String {
 }
 
 /// Transcripts and captions are made on a computer. A phone shows what a
-/// computer made (§4.8.5).
+/// computer made (§12).
 pub fn refuse_on_phone(mobile: bool) -> AppResult<()> {
     if mobile {
         return Err(AppError::General(
@@ -257,8 +258,8 @@ pub struct MediaInput {
     pub size: u64,
 }
 
-/// Every file this configuration would read, on this device, less what is
-/// sealed; and how many were passed over for size.
+/// Every file this configuration would read, on this device; and how many
+/// were passed over for size.
 ///
 /// `locate` answers where the bytes are on this device and how many there
 /// are. A file with no bytes here is somebody else's to read.
@@ -686,7 +687,7 @@ pub struct MediaEntry {
     pub transcript: Option<TranscriptView>,
 }
 
-/// Pictures and recordings close together in time, shown as one (§4.8.5).
+/// Pictures and recordings close together in time, shown as one.
 ///
 /// A *cluster*, not a moment: "moment" is the timeline's word for a thing that
 /// happened, the kind a person writes down or keeps from a proposal. Using it
@@ -783,7 +784,7 @@ pub fn clusters(conn: &Connection, db: &DbBridge, items: &[Event]) -> AppResult<
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
     // A file node derives nothing but its own picture or recording, so asking
-    // what the node is answers this without a `kind` list (§16 Bước 9).
+    // what the node is answers this without a `kind` list (§5.2).
     for item in items.iter().filter(|item| item.node_type == "file") {
         if !seen.insert(item.node_id.clone()) {
             continue;
@@ -943,7 +944,7 @@ mod tests {
 
     const MEMO: &str = "Files/9f3a0000.md";
 
-    /// Same key as Nhát E: a file read on one device is not read on another.
+    /// Same key as the note reader's (§9.8): a file read on one device is not read on another.
     #[test]
     fn a_file_read_on_another_device_is_not_read_again() {
         let dir = tempfile::tempdir().unwrap();
@@ -1073,7 +1074,7 @@ mod tests {
             .collect()
     }
 
-    /// Gate: no call anywhere detects or recognises a face (§8.2).
+    /// Gate: no call anywhere detects or recognises a face (§1.4).
     #[test]
     fn nothing_in_the_app_detects_or_recognises_a_face() {
         // Written in halves so that this file does not match itself.
@@ -1229,9 +1230,8 @@ mod tests {
     }
 
     /// Gate: nothing reaches the Android build without a size review
-    /// (`docs/android-google-play-readiness-reaudit-2026-08-27.md`, §4.6 of the
-    /// Tua lại design). A failure here is the review being asked for, not a
-    /// test to update on the way past.
+    /// (`docs/ops/android-release.md` §9). A failure here is the review being
+    /// asked for, not a test to update on the way past.
     #[test]
     fn nothing_reaches_the_android_build_without_a_size_review() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();

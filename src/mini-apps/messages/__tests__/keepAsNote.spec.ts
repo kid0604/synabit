@@ -154,7 +154,7 @@ describe('the button on the block', () => {
   });
 
   /**
-   * The line from `docs/syn-the-conversation-2026-09-10.md` §2: the model
+   * The line from `docs/syn/conversation.md` §2: the model
    * describes content, never behaviour. This button is the app's, decided by
    * what the block is — nothing in an answer can ask for one.
    */

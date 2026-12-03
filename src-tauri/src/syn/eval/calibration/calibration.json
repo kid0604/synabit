@@ -1,5 +1,5 @@
 {
-  "note": "Screenshots the person took of Syn, ChatGPT and Gemini answering the same question (2026-10-27/28), ranked in the conversation that wrote docs/syn-visuals-quality-plan-2026-10-28.md (§1). The judge is trusted when it agrees on agree_at_least of them and scores every file in `wrong` at most 1 on correct.",
+  "note": "Screenshots the person took of Syn, ChatGPT and Gemini answering the same question (2026-10-27/28), ranked by the person in that conversation (see docs/syn/eval.md §8.3). The judge is trusted when it agrees on agree_at_least of them and scores every file in `wrong` at most 1 on correct.",
   "agree_at_least": 5,
   "wrong": [
     "gibbs-gemini.jpg"

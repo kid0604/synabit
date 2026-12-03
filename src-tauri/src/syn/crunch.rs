@@ -10,8 +10,8 @@
 //! # The language
 //!
 //! Not a new one: the pipeline half of the query grammar
-//! (`docs/query-grammar-2026-09-20.md`, `query.rs`, `pipeline.rs`), the same
-//! stages the query bar runs — `where`, `stats … by`, `sort`, `head`, `top` —
+//! (`docs/query-grammar.md` §4.8, `query.rs`, `pipeline.rs`), the same
+//! stages a query in Nexus runs — `where`, `stats … by`, `sort`, `head`, `top` —
 //! plus `eval` and the `sum`/`avg`/`min`/`max`/`distinct` tallies that came
 //! with this. One grammar, so a stage cannot come to mean two things.
 //!

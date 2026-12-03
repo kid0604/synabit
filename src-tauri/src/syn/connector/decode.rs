@@ -1,6 +1,6 @@
 //! What an answer is, before `pick` reads it.
 //!
-//! The decoder axis of `docs/syn-connectors-2026-10-08.md` §3.1: every format
+//! The decoders of `docs/syn/connectors.md` §4.4: every format
 //! is turned into the same JSON shape `pick` already reads — a list of records
 //! — so `each`, `pick`, `zip` and `explode` work on a CSV, a calendar or a feed
 //! exactly as on JSON. Nothing here runs anything the answer says; a format

@@ -1,6 +1,6 @@
 //! Chiêm nghiệm: a decision, what was expected of it, and what happened.
 //!
-//! The design is §7.7 of `docs/timeline-2026-09-17.md`. A decision is a note
+//! The design is §14.4 of `docs/features/timeline.md`. A decision is a note
 //! of `type: decision` in `Decisions/`: the reasoning in its body, and in its
 //! frontmatter the day it was made (`decided_on`), what was expected
 //! (`expected`), the day to look at it again (`review_on`), and each time it
@@ -19,7 +19,8 @@
 //! must cite a decision, the sentences together must cite at least three, and
 //! a sentence that tells the person what to do is removed: that would be
 //! advice, which this is not. All of it checked in code (`check_pattern`), the
-//! same way `syn::narrative` checks "Syn kể lại". Nothing sealed is a case.
+//! same way `syn::narrative` checks "Syn kể lại". No command calls the
+//! pattern half today (§17).
 //!
 //! # Off
 //!
@@ -680,8 +681,9 @@ mod tests {
         assert!(pattern.sentences[1].text.contains("nên tao nghĩ"), "'nên' meaning 'so' stays");
     }
 
-    /// Gate: a pattern never rests on anything sealed. Checked on what is
-    /// sent to the model.
+    /// What is sent to the model holds every case, numbered. This was the gate
+    /// that no sealed decision became a case; seals are gone, and the `MARK-`
+    /// check below has nothing left to catch.
     #[test]
     fn nothing_sealed_is_a_case() {
         let dir = tempfile::tempdir().unwrap();

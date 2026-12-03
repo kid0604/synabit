@@ -21,8 +21,8 @@
 //! # The token is the switch
 //!
 //! There is no separate "enable" setting. The computer whose keychain holds the
-//! token runs the bot; remove the token and it stops. See §8 of
-//! `docs/syn-over-telegram-2026-09-13.md`.
+//! token runs the bot; remove the token and it stops. See §2 of
+//! `docs/syn/telegram.md`.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, AtomicUsize, Ordering};

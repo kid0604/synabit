@@ -1,6 +1,6 @@
 //! Mirrors: a connector's reading operation, kept in the vault.
 //!
-//! `docs/syn-connectors-2026-10-08.md` §5. A calendar, a contact list, a
+//! `docs/syn/connectors.md` §9. A calendar, a contact list, a
 //! bank's notifications — read on a schedule by Rust, with no model, and
 //! upserted as notes by key. Nothing here is a run: no prompt, no tool, no
 //! consent card. What makes it allowed is the person ticking the mirror on the
@@ -16,13 +16,13 @@
 //!   may, and nothing doubles.
 //! - **The remote is the source.** A mirrored note edited in the app is
 //!   written over on the next run; it is changed through the service. (Two-way
-//!   is open question §9.2.)
+//!   is not built: `docs/syn/connectors.md` §16.)
 //! - **What it wrote is somebody else's words.** A note under `mirror-<id>/`
-//!   taints a run that reads it, as that connector's answer would (lesson S5;
-//!   `taint::mirrored`), and retrieval counts it too.
+//!   taints a run that reads it, as that connector's answer would
+//!   (`taint::mirrored_in`), and retrieval counts it too.
 //! - **Never into what the app computes with.** Transactions go to staging
 //!   (`syn::staging`), each key once, for the person to confirm in Finance
-//!   (lesson S4).
+//!   (`docs/syn/connectors.md` §10).
 //! - **Gone is gone only when the answer was whole.** A note whose key the
 //!   service no longer returns is moved to the trash — only when the read was
 //!   complete, and for a windowed mirror only inside the window.

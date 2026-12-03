@@ -9,8 +9,8 @@
 //! from a trash, synced end-to-end encrypted between devices, and openable in
 //! any editor.
 //!
-//! So a memory is a node. `type: memory`, filed under `Memory/`. It costs
-//! nothing to build and it inherits all of that — but the reason is not
+//! So a memory is a node. `type: syn_memory`, filed under `SynMemory/`.
+//! It costs nothing to build and it inherits all of that — but the reason is not
 //! economy. It is that the user has to be able to read what Syn believes about
 //! them, disagree with it, and delete it, using tools they already have. A
 //! memory in a database Syn alone can read is a claim about somebody that they
@@ -22,8 +22,9 @@
 //! because at the scale of a personal vault it is enough and because a second
 //! retrieval mechanism is a second thing to keep correct. If recall turns out
 //! to be the reason memory does not help, that is the moment to add one — and
-//! `docs/adr-rag-vs-agentic-2026-09-03.md` is the shape that argument should
-//! take: measure first, then choose the instrument.
+//! the RAG-vs-agentic ADR (retired;
+//! `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`) is the shape
+//! that argument should take: measure first, then choose the instrument.
 
 use serde::{Deserialize, Serialize};
 
@@ -348,7 +349,8 @@ pub fn all(db: &DbBridge) -> AppResult<Vec<Memory>> {
 /// solely through the `recall` tool — and across fifteen real runs and
 /// twenty-six tool calls, `recall` was never called once. The single memory Syn
 /// had written was unpinned, so the only thing it had ever remembered had never
-/// reached it. `docs/adr-memory-shape-2026-09-04.md` has the numbers, including
+/// reached it. The memory-shape ADR has the numbers (retired;
+/// `git show 06113e49^:docs/adr-memory-shape-2026-09-04.md`), including
 /// the four eval questions that a `recall`-only path answered well in a harness
 /// and cannot answer at all in the app.
 ///
@@ -1646,7 +1648,9 @@ mod tests {
 /// The gate P2 was given asks for a number: on a fixed set of questions, the
 /// version with memory should be better on several and worse on none. That
 /// question has two halves which fail differently, and the lesson from
-/// `docs/adr-rag-vs-agentic-2026-09-03.md` is to measure them apart — there,
+/// the RAG-vs-agentic ADR (retired;
+/// `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`) is to measure
+/// them apart — there,
 /// four separate defects in the *scorer* each produced a plausible number, and
 /// every one was found by reading an answer marked wrong and disagreeing with
 /// the mark.
@@ -2048,8 +2052,9 @@ mod does_memory_reach_the_model {
     ///
     /// This test formerly asserted the reverse — that an unpinned memory stays
     /// out of the prompt until `recall` fetches it — and the assertion was
-    /// true, exact, and describing the defect. `docs/adr-memory-shape-2026-09-04.md`
-    /// records what it cost: `recall` was called zero times in fifteen real
+    /// true, exact, and describing the defect. The memory-shape ADR (retired;
+    /// `git show 06113e49^:docs/adr-memory-shape-2026-09-04.md`) records what
+    /// it cost: `recall` was called zero times in fifteen real
     /// runs, so "waits to be recalled" meant "never arrives".
     ///
     /// The rewrite is the contract. If it is hard to state, the design is wrong.
@@ -2111,7 +2116,9 @@ mod does_memory_reach_the_model {
 /// It prints both answers side by side and leaves the judgement to a person.
 /// No score: most of these turn on something no substring knows — "did it push
 /// back rather than book 17:00" — and the lesson of
-/// `docs/adr-rag-vs-agentic-2026-09-03.md` is that a scorer which is
+/// the RAG-vs-agentic ADR (retired;
+/// `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`) is that a
+/// scorer which is
 /// confidently wrong does more damage than no scorer, because it is wrong with
 /// a number attached. Four separate defects in that one were each found by
 /// reading an answer marked wrong and disagreeing with the mark.
@@ -2196,8 +2203,10 @@ mod memory_changes_the_answer {
 
             // One route now. Everything remembered rides in the prompt, so the
             // pinned/unpinned split this eval was built around no longer names
-            // two different journeys — which is the change §1 of the ADR made,
-            // and measuring the old split would measure a world that is gone.
+            // two different journeys — which is the change §1 of the
+            // memory-shape ADR made (retired;
+            // `git show 06113e49^:docs/adr-memory-shape-2026-09-04.md`), and
+            // measuring the old split would measure a world that is gone.
             //
             // `case.pinned` is still honoured when writing, because it still
             // decides what survives a cut. At one memory per case it decides
@@ -2259,9 +2268,10 @@ mod memory_changes_the_answer {
 
                 // A stability line, and deliberately not a score. It says how
                 // much this arm moved on its own; it says nothing about whether
-                // any of it was good, because the lesson of
-                // `docs/adr-rag-vs-agentic-2026-09-03.md` is that a scorer
-                // which is confidently wrong does more damage than none.
+                // any of it was good, because the lesson of the RAG-vs-agentic
+                // ADR (retired; `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`)
+                // is that a scorer which is confidently wrong does more damage
+                // than none.
                 if runs > 1 {
                     let mut distinct: Vec<&String> = answers.iter().collect();
                     distinct.sort();

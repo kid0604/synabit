@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Safe: the secret manager. Design in `docs/safe-2026-09-28.md`.
+ * Safe: the secret manager. Described in `docs/features/safe.md` (§16 for these screens).
  *
  * Three screens, chosen by what Rust says rather than by anything remembered
  * here: no Safe yet → setup; a Safe that is locked → unlock; open → the Safe.

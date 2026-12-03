@@ -3,7 +3,7 @@
 //
 // The eval's harness has no WebView (`tauri::test::MockRuntime`), and a model
 // never sees what it drew; this is where a visual is drawn and looked at
-// outside the app (`docs/syn-visuals-quality-plan-2026-10-28.md` §2.3, PR Q1).
+// outside the app (`docs/syn/visuals.md` §8.4).
 //
 //   node e2e/visualTrial.mjs [--theme dark] [--shots <dir>] [--json <file>] [--proof <json>] [--explore] <file or dir>...
 //

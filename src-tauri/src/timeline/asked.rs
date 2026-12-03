@@ -2,7 +2,8 @@
 //!
 //! A question about a time is answered from the timeline before the model is
 //! asked, instead of waiting for the model to think of a tool: `recall` went
-//! uncalled in fifteen runs out of fifteen (`docs/adr-memory-shape-2026-09-04.md`).
+//! uncalled in fifteen runs out of fifteen (`docs/adr-memory-shape-2026-09-04.md`,
+//! retired; `git show 06113e49^:docs/adr-memory-shape-2026-09-04.md`).
 //! That means reading the time off the question without a model. Asking a model
 //! whether to make a model call is the cost `tempo` exists to remove.
 //!
@@ -21,7 +22,7 @@
 //! looked up.
 //!
 //! How well this does is measured, and the measurement was predicted before it
-//! was taken: `docs/eval-timeline-questions-2026-09-15.md`.
+//! was taken: `docs/features/timeline.md` §16.
 
 use std::sync::LazyLock;
 
@@ -532,8 +533,9 @@ mod tests {
         assert!(written.ends_with("=== END TIMELINE ===\n\n"));
     }
 
-    /// The gate for Bước 6. "họp với ai hồi tháng 5" can only be answered off
-    /// a list that says who was at things — which, until the event model, it
+    /// The gate for the block naming who was there (`docs/features/timeline.md`
+    /// §13.1). "họp với ai hồi tháng 5" can only be answered off a list that
+    /// says who was at things — which, until the event model, it
     /// never did: one meeting held one name, and most held none.
     #[test]
     fn the_block_says_who_was_there_and_where_it_was() {
@@ -581,7 +583,7 @@ mod tests {
         Nothing,
     }
 
-    /// The questions in `docs/eval-timeline-questions-2026-09-15.md`.
+    /// The questions measured in `docs/features/timeline.md` §16.
     const QUESTIONS: &[(&str, Expect)] = &[
         ("tháng 5/2016 tao làm gì?", Expect::Time("2016-05-01", "2016-05-31")),
         ("Tháng 5 năm 2016 có chuyện gì", Expect::Time("2016-05-01", "2016-05-31")),

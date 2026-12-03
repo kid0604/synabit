@@ -1,4 +1,4 @@
-//! How healthy each password is: section 9.8 of the design.
+//! How healthy each password is: `docs/features/safe.md` §12.
 //!
 //! Five judgements made on this device from what the Safe holds, and one that
 //! asks the internet — only when the user turned it on:

@@ -1,5 +1,5 @@
 //! Safe's SSH agent: a Unix socket `ssh` and `git` can use, holding the
-//! Ed25519 keys kept in the Safe. Section 10.5 of the design.
+//! Ed25519 keys kept in the Safe. `docs/features/safe.md` §13.
 //!
 //! Point `SSH_AUTH_SOCK` at [`socket_path`] and every `ssh`, `git push` and
 //! `ssh-add -L` uses keys that never touch the disk unencrypted and never

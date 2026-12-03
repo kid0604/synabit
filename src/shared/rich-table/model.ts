@@ -6,7 +6,7 @@
  * that does not fit its column survive: `abc` in a number column stays `abc`,
  * shown with a mark, and skipped when summing. Nothing here turns a value
  * into something else behind anybody's back. See
- * `docs/rich-table-2026-10-05.md` §4.3.
+ * `docs/features/rich-table.md` §2.3.
  */
 
 export type ColumnType =
@@ -159,7 +159,7 @@ export interface RichTable {
   rows: string[][];
   /** How many columns stay put on the left while the rest scroll. */
   freeze?: number;
-  /** Always at least one. Phase 1 shows only the first. */
+  /** Always at least one. Shown as tabs above the table once there are two. */
   views: View[];
   /**
    * Declarations for columns the table no longer has — renamed in another

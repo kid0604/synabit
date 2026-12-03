@@ -1,6 +1,6 @@
 //! Turning an answer into a different answer.
 //!
-//! §7 of `docs/query-grammar-2026-09-20.md`. The filter half of a question
+//! §4 of `docs/query-grammar.md`. The filter half of a question
 //! asks the database which rows; the pipeline takes those rows and makes
 //! something else of them — a count per month, the busiest five places.
 //!
@@ -21,7 +21,7 @@
 //!
 //! # Columns are the stage's to decide
 //!
-//! §7.2. `stats` throws away the columns it was given and makes two of its
+//! §4. `stats` throws away the columns it was given and makes two of its
 //! own, because that is what it means. The shape chooser reads columns
 //! (`shared/views/shapeFor`), so this is also how an answer comes back
 //! knowing it wants to be drawn as bars.
@@ -34,7 +34,7 @@ use crate::search::Comparison;
 
 /// The most rows the filter half may hand the pipeline.
 ///
-/// §8 proposed five thousand. A count over more than this is a count nobody
+/// Five thousand (§8). A count over more than this is a count nobody
 /// reads to the last digit; a scan over more than this is one nobody asked
 /// for. What matters is not the number but that reaching it is reported.
 pub const CEILING: u32 = 5_000;
@@ -145,7 +145,7 @@ pub trait Asks {
 /// What the pipeline is allowed to reach outside itself for.
 ///
 /// Both halves are absent by default, and each stage that needs one refuses by
-/// name when it is missing. That is the guardrail of §13.3 built into the
+/// name when it is missing. That is the guardrail of §4.7 built into the
 /// shape rather than bolted on: **opening a saved lens cannot spend money**,
 /// because the ordinary path has no asker to spend it with.
 pub struct Around<'a> {
@@ -228,7 +228,7 @@ fn thinned(all: Vec<QueryRow>) -> (Vec<QueryRow>, bool) {
     (kept, true)
 }
 
-/// One row per sentence: `day, note, text` (§7.2).
+/// One row per sentence: `day, note, text` (§4.6).
 fn explode(opened: Opened, result: QueryResult, around: &Around<'_>) -> AppResult<QueryResult> {
     let Opened::Sentences = opened;
     let Some(words) = around.words else {
@@ -294,7 +294,7 @@ fn asking(room: usize, result: QueryResult, around: &Around<'_>) -> AppResult<Qu
         return Ok(result);
     }
     let Some(asker) = around.asker else {
-        // The guardrail, and it is priced. §13.3: a saved lens must not spend
+        // The guardrail, and it is priced. §4.7: a saved lens must not spend
         // money by being opened, and what it would spend has to be visible
         // before anybody agrees to it.
         return Err(AppError::Refused(Refusal::would_spend(room, result.rows.len())));
@@ -347,17 +347,17 @@ pub fn keeping_picked(result: QueryResult, picked: &[usize], room: usize) -> Que
 
 /// What `seq gaps` says about each thread of rows.
 ///
-/// §7.2: `who, times, first, last, span, quiet, longest`. Every number is in
+/// §4.5: `who, times, first, last, span, quiet, longest`. Every number is in
 /// days, and `quiet` is measured **up to today** rather than to the last row —
 /// which is the whole point. A friendship with a six-month hole in the middle
 /// and a coffee last week is not a silence; one with no hole at all and
 /// nothing since March is.
 ///
-/// `span` — first to last — is not in §7.2's list. It is here because the
-/// panel this replaces will not go without it: `timeline::silence` says
-/// nothing about somebody it has only known for a fortnight, however loud the
-/// quiet, and `where` cannot subtract one column from another. The spec's list
-/// was written before the panel's own rule was read.
+/// `span` — first to last — was not in the first design's list. It is here
+/// because the silence panel this replaced would not go without it: that
+/// panel said nothing about somebody it had only known for a fortnight,
+/// however loud the quiet, and `where` cannot subtract one column from
+/// another. The first list was written before the panel's own rule was read.
 fn seq(
     sequence: Sequence,
     by: &Bucket,
@@ -567,7 +567,7 @@ struct Figures {
 fn stats(tallies: &[Tally], by: &Bucket, result: QueryResult) -> AppResult<QueryResult> {
     let dated = dated_column(&result);
     if matches!(by, Bucket::Day | Bucket::Week | Bucket::Month | Bucket::Year) && dated.is_none() {
-        // §9: refuse rather than answer a different question. Gathering by
+        // §6: refuse rather than answer a different question. Gathering by
         // month when nothing in the rows is a day would silently put every row
         // in one heap called "".
         return Err(AppError::Refused(Refusal::no_day_to_gather_by(&by.column())));
@@ -948,7 +948,7 @@ mod tests {
         run(&parse(q), result)
     }
 
-    /// §7.3: `by month` gathers by the row's **day**, not by a field called
+    /// §4.1: `by month` gathers by the row's **day**, not by a field called
     /// month — no row has a field called month.
     #[test]
     fn a_time_bucket_gathers_by_the_day_in_the_row() {
@@ -1022,7 +1022,7 @@ mod tests {
         chrono::NaiveDate::from_ymd_opt(y, m, d).expect("a real day")
     }
 
-    /// §7.2, and the whole of the silence panel: `quiet` is measured **up to
+    /// §4.5, and the whole of the old silence panel: `quiet` is measured **up to
     /// today**, not to the last row. A friendship with a six-month hole in the
     /// middle and a coffee last week is not a silence; one with no hole at all
     /// and nothing since March is.
@@ -1143,7 +1143,7 @@ mod tests {
         assert_eq!(kept("events | seq gaps by who | where quiet < 6mo"), ["Khánh"]);
     }
 
-    /// `AND`, `OR` and `NOT` inside a `where`, which §7 ships with it.
+    /// `AND`, `OR` and `NOT` inside a `where` (§4.3).
     #[test]
     fn a_where_can_join_two_comparisons() {
         let events = answer(
@@ -1195,7 +1195,7 @@ mod tests {
         }
     }
 
-    /// §7.2: one row per sentence, as `day, note, text`.
+    /// §4.6: one row per sentence, as `day, note, text`.
     #[test]
     fn explode_opens_a_note_into_its_own_sentences() {
         let notes = answer(&["when", "title"], &[&["2019-11-05", "a"], &["2021-03-14", "b"]]);

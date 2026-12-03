@@ -55,7 +55,7 @@ describe("the kit's numbers", () => {
 });
 
 /**
- * What a visual claims of itself (plan 2026-10-28, §2.2). `synabit.lint` reads
+ * What a visual claims of itself (`docs/syn/visuals.md` §6.2). `synabit.lint` reads
  * these back in a page; `e2e/visual-lint/` checks it there, drawn in WebKit.
  */
 describe("the kit's claims", () => {
@@ -76,7 +76,7 @@ describe("the kit's claims", () => {
   });
 });
 
-/** The parts a visual is built from (plan 2026-10-28, §2.4, PR Q5). */
+/** The parts a visual is built from (`docs/syn/visuals.md` §6.2). */
 describe("the kit's components", () => {
   const fresh = () => {
     const el = document.createElement('div');
@@ -276,8 +276,8 @@ describe("the kit's components", () => {
 });
 
 /**
- * Numbers worked out from the model's own functions (plan 2026-10-28, §2.2,
- * PR Q7): the tax of 2026-10-28 was drawn from a formula derived by hand, and
+ * Numbers worked out from the model's own functions (`docs/syn/visuals.md`
+ * §6.2): the tax of 2026-10-28 was drawn from a formula derived by hand, and
  * when its own check failed the model could not find a better one.
  */
 describe("the kit's numbers from the model", () => {
@@ -343,7 +343,7 @@ describe("the kit's numbers from the model", () => {
 });
 
 /**
- * Steps and graphs (plan 2026-10-28, §2.4, PR Q6). The Dijkstra of 2026-10-27
+ * Steps and graphs (`docs/syn/visuals.md` §6.2). The Dijkstra of 2026-10-27
  * showed "∞" in its caption while step 0's table held B = 4, and drew arrows
  * on an undirected graph.
  */

@@ -3,7 +3,7 @@
  * need a screen to test: which tools fit which files, what a search matches,
  * what a range of pages means, what a result is called.
  *
- * Design: `docs/utilities-2026-11-11.md` §5. Only tools that are built are
+ * Design: `docs/features/utilities.md` §2. Only tools that are built are
  * listed: the grid never shows a card for something that does not work yet.
  *
  * Names, descriptions and button words live in the locale files under
@@ -234,7 +234,7 @@ export function stem(name: string): string {
 /**
  * What a result is called: the first input's name, then what was done, in
  * plain ASCII so it travels well by mail and chat — "hop-dong-gop.pdf" style
- * suffixes as in §5.7 of the design.
+ * suffixes (`docs/features/utilities.md` §2.4).
  */
 const SUFFIX: Record<ToolId, string> = {
   merge: 'gop',

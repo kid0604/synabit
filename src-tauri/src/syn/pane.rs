@@ -668,7 +668,9 @@ pub fn opened_by_the_person(theirs: bool) {
 //
 // Fixing it properly means the app's webview must stop covering the pane, and
 // the address bar it draws in the strip above the pane has to move somewhere
-// else first. `docs/syn-the-pane-2026-09-08.md` §11 has the measurements.
+// else first. `docs/syn-the-pane-2026-09-08.md` §11 has the measurements
+// (retired; `git show 75e4989b:docs/syn-the-pane-2026-09-08.md`); where it
+// stands now is `docs/syn/conversation.md` §6.
 
 /// Whether Syn may close the pane when a run finishes.
 ///

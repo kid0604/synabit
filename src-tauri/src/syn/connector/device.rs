@@ -1,6 +1,6 @@
 //! `device`: data on this device, through a fixed list of bridges.
 //!
-//! `docs/syn-connectors-2026-10-08.md` §3.1.1. The most personal data often
+//! `docs/syn/connectors.md` §4.3. The most personal data often
 //! sits behind no web API at all — a statement in Downloads, a bank's
 //! notification, last night's sleep. Each bridge is the app's own code with a
 //! fixed schema; a declaration only *chooses* one, filters it by fields the

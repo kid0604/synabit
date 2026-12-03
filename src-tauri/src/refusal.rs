@@ -4,7 +4,7 @@
 //!
 //! This engine's whole bet is that a question it cannot answer is **refused
 //! with a sentence that teaches**, rather than quietly answered as a different
-//! question. Every step of `docs/query-grammar-2026-09-20.md` leans on it.
+//! question. All of `docs/query-grammar.md` leans on it (§6).
 //!
 //! Those sentences were English, hard-coded in Rust, inside an app whose every
 //! other word has an `en` and a `vi`. So the part of the engine that does the

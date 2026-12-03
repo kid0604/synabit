@@ -7,7 +7,7 @@
 //! person presses Allow without reading. And after a run has read something
 //! from outside — a Jira search, a log — every send was refused outright,
 //! which made "read this, then report it there" impossible however much the
-//! person wanted it. `docs/syn-connectors-2026-10-08.md` §3.5.
+//! person wanted it. `docs/syn/connectors.md` §8.2.
 //!
 //! So Syn proposes the sends first, all of them, with `propose_writes`: each
 //! request exactly as it will go — the tool and every argument, a table it

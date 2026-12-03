@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Bước 0 of Syn's visuals, run by hand: frame the attack page, show what got
- * out, copy the table for appendix A of `docs/syn-visuals-plan-2026-10-26.md`.
+ * The attack page of Syn's visuals, run by hand (`docs/syn/visuals.md` §12):
+ * frame it, show what got out, copy the table as Markdown.
  * Shown only in builds that carry the spike commands.
  */
 import { ref } from 'vue';

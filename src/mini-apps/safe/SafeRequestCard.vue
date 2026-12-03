@@ -2,7 +2,7 @@
 /**
  * Syn asked for a secret (`safe_request`). This is where the user types it —
  * and the only place: the value goes from here to Rust, and Syn is told only
- * the name it will have. Section 8.8 of `docs/safe-2026-09-28.md`.
+ * the name it will have. `docs/features/safe.md` §10.6.
  *
  * Everything Syn suggested — title, name, connectors — is only a suggestion.
  * The card is part of the app, not something Syn drew, and every field on it

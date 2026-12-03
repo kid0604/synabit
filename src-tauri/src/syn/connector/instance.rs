@@ -59,8 +59,10 @@ pub struct Instance {
     pub exposure: Exposure,
     #[serde(default)]
     pub network: Network,
-    /// SHA-256 of the server's public key, base64, when the person accepted a
-    /// certificate no authority vouches for.
+    /// What the person accepted on the card, for a server no authority vouches
+    /// for: over `http`, SHA-256 of the leaf certificate, base64
+    /// (`http::cert_fingerprint`); over `ssh`, the host key's `SHA256:…`
+    /// fingerprint (`ssh::fingerprint`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned_cert: Option<String>,
     /// Operations whose `read_attested` the person vouched for: the token can

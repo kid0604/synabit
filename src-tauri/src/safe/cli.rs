@@ -1,5 +1,5 @@
 //! `synabit-safe run`: a command, with secrets from the Safe in its
-//! environment — section 10.6 of the design.
+//! environment — `docs/features/safe.md` §14.
 //!
 //! ```text
 //! GITHUB_TOKEN=safe:github-token synabit-safe run -- gh repo list

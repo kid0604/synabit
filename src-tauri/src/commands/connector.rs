@@ -339,7 +339,7 @@ fn not_connected(code: &str, field: Option<&str>, said: impl Into<String>) -> Co
 /// The connect card's one button: keep the secret, approve on this device —
 /// with the network worked out from the address, not asked — and try it at
 /// once, so the card can say whether it works. See
-/// `docs/syn-connectors-simple-2026-10-12.md`.
+/// `docs/syn/connectors.md` §12.
 ///
 /// Approving is still the person's press, on this device; nothing a model
 /// says reaches here. A try that fails leaves the approval in place and the
@@ -513,8 +513,7 @@ pub async fn syn_instance_remove(
         instance::remove(&vault_path, &m.id, &m.name)?;
         // Stopping is stopping: the declaration goes to the trash too, so the
         // list shows what is in use rather than a row that reads "new" and
-        // offers to connect. Kept, not erased — the trash gives it back, and
-        // one from the library is in the library again.
+        // offers to connect. Kept, not erased — the trash gives it back.
         let ctx = crate::syn::tools::ToolContext { db: state.inner(), vault_path: &vault_path, app: &app, run_id: None, model: None };
         if let Err(e) = crate::syn::tools::execute_tool(&ctx, "trash_node", &serde_json::json!({ "node_id": view.node_id })) {
             log::warn!("[Syn] Stopped {}, but could not put its declaration away: {e}", m.id);

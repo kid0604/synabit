@@ -126,8 +126,9 @@ const HEADROOM_CHARS: usize = 8_000;
 /// reading against the default Ollama context window of 8,192. The system
 /// prompt alone can take three quarters of it before the conversation has said
 /// anything, and that is the strongest argument in favour of sending less of
-/// it to a small local model. See
-/// `docs/adr-rag-vs-agentic-2026-09-03.md`.
+/// it to a small local model. See `docs/syn/overview.md` §3.3, and for the
+/// measurement the RAG-vs-agentic ADR (retired;
+/// `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`).
 pub const DEFAULT_BUDGET_CHARS: usize =
     FIXED_SECTIONS_CHARS + DEFAULT_CONTEXT_CHARS + HEADROOM_CHARS;
 

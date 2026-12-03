@@ -10,8 +10,8 @@
 //!   is busy, so it cannot queue behind the work it stops.
 //!
 //! Everything else goes to Syn, files included. There is no step here that asks
-//! what a message means, and there should not be one: see §4.3 of
-//! `docs/syn-over-telegram-2026-09-13.md`.
+//! what a message means, and there should not be one: see §3.1 of
+//! `docs/syn/telegram.md`.
 
 use serde_json::Value;
 

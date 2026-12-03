@@ -4,7 +4,8 @@
 //!
 //! Reflection already mentions corrections: its prompt says *if the user
 //! corrected the assistant here … set `from_correction`*. That asks the model
-//! to **notice**, and `docs/adr-rag-vs-agentic-2026-09-03.md` measured what
+//! to **notice**, and the RAG-vs-agentic ADR (retired;
+//! `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`) measured what
 //! asking is worth on a local model — an instruction written for one specific
 //! failure changed nothing at all and was reverted.
 //!
@@ -117,7 +118,8 @@ pub fn note(detected: bool) -> &'static str {
 mod tests {
     use super::*;
 
-    /// The sentence the ADR names as the highest-signal moment the app gets.
+    /// The sentence the memory-shape ADR names as the highest-signal moment
+    /// the app gets (its §4; `git show 06113e49^:docs/adr-memory-shape-2026-09-04.md`).
     #[test]
     fn the_openings_people_actually_use() {
         for said in [

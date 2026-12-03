@@ -7,7 +7,7 @@
 //! re-encoded; the smaller result goes back in its place. Text, vector
 //! drawings and fonts are not touched.
 //!
-//! The design had this in a room with pikepdf (§3). Done this way it needs no
+//! The first design had this in the sealed room with pikepdf. Done this way it needs no
 //! download, runs on every platform, and needs no image codec in Rust.
 //!
 //! # What is left alone

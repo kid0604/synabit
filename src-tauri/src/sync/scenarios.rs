@@ -2371,16 +2371,11 @@ async fn a_list_inside_one_file_is_merged_by_character_not_by_entry() {
 }
 
 // ---------------------------------------------------------------------------
-// A seal is a decision, and a decision made on one device holds on the other
+// "Đừng nhắc" is a decision, and two devices can make one at once
 // ---------------------------------------------------------------------------
 
-
-// ---------------------------------------------------------------------------
-// "Đừng nhắc" is a decision too, and two devices can make one at once
-// ---------------------------------------------------------------------------
-
-/// The gate for §16 Bước 3: a hush reaches the other device, lifting it on one
-/// lifts it on both, and — the reason each hush is a file of its own — two
+/// The gate for hushes (`docs/features/timeline.md` §14.1): a hush reaches the
+/// other device, lifting it on one lifts it on both, and — the reason each hush is a file of its own — two
 /// devices that go quiet about two different people in the same stretch keep
 /// both decisions instead of one overwriting the other.
 #[tokio::test]
@@ -2431,7 +2426,7 @@ async fn two_devices_can_go_quiet_about_two_people_without_losing_one() {
 // Evidence: each device keeps its own ledger, and they meet without a conflict
 // ---------------------------------------------------------------------------
 
-/// The gate for the evidence ledger, §8.3 of `docs/timeline-2026-09-17.md`: two devices write
+/// The gate for the evidence ledger, §11 of `docs/features/timeline.md`: two devices write
 /// their ledgers in the same month, sync, and neither file becomes a conflict.
 /// Each device can then check both chains and read one history out of them.
 #[tokio::test]
@@ -2475,7 +2470,8 @@ async fn two_devices_keep_their_own_ledgers_and_meet_without_a_conflict() {
     assert_eq!(history.times_changed, 0, "sync giving the note an identity is not an edit: {history:?}");
 }
 
-/// Gate for Nhát E: what one device read from a note, another does not read again.
+/// Gate for the note reader (`docs/features/timeline.md` §9.8): what one device
+/// read from a note, another does not read again.
 #[tokio::test]
 async fn what_one_device_read_from_a_note_is_not_read_again_on_another() {
     use crate::timeline::{blocks::History, extract, reader, TimelineStore};

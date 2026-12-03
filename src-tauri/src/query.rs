@@ -1,8 +1,9 @@
 //! A question as a tree, before it is flattened into anything.
 //!
-//! The design is §3 and §15.2 of `docs/query-grammar-2026-09-20.md`. This is
-//! step 1 of §15.3, and step 1 is the step where **nothing changes**: the
-//! golden file `search_gate.txt` must come out byte for byte the same.
+//! The design is §3.6 and §5 of `docs/query-grammar.md`: the grammar, and the
+//! tree it is read into. The tree came in as a step where **nothing
+//! changed**: the golden file `search_gate.txt` (§9) had to come out byte for
+//! byte the same.
 //!
 //! # Why a tree at all, when everything downstream wants a flat struct
 //!
@@ -21,15 +22,16 @@
 //!
 //! Twelve files build or read `ParsedQuery`, and one of them — `tempo.rs` —
 //! constructs it by hand rather than from text. Replacing it everywhere in one
-//! commit is the change nobody can review. §15.2 chose the other way: the tree
+//! commit is the change nobody can review. So the other way (§5.5): the tree
 //! is the truth, `ParsedQuery` becomes a *view* of it (`ParsedQuery::of`), and
 //! callers move to the tree one at a time.
 //!
 //! The view is only honest for a plain conjunction. When the tree holds an
 //! `Or`, or a negation of something the flat struct has no slot for, the view
 //! **refuses in words** instead of dropping the branch. That refusal is what
-//! makes step 3 safe to write: the day `OR` starts parsing, every caller still
-//! on the flat view says so out loud rather than answering a smaller question.
+//! made it safe to start parsing `OR`: every caller still on the flat view
+//! says so out loud (`or_in_the_query_bar`) rather than answering a smaller
+//! question.
 
 use crate::refusal::Refusal;
 use crate::search::{
@@ -39,11 +41,10 @@ use crate::search::{
 
 /// Which table a question is asked of.
 ///
-/// §4 of the grammar. Today the table is chosen **implicitly**, by whether the
-/// question happens to use one of the timeline's words — which works until a
-/// question uses words from both, and then one half is silently dropped.
-/// Naming it is how a question gets one meaning, and how the bar can say what
-/// it is showing.
+/// §2. Unless the question names it, the table is chosen **implicitly**, by
+/// whether the question happens to use one of the timeline's words. Naming it
+/// is how a question that uses words from both halves gets one meaning, and
+/// how an answer can say what it is showing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     /// Everything the vault holds that is a thing — notes, tasks, people,
@@ -94,7 +95,7 @@ impl Source {
 
 /// What a single condition is about.
 ///
-/// Deliberately not one variant per keyword: `with:`, `where:` and `about:`
+/// Deliberately not one variant per keyword: `with:`, `place:` and `about:`
 /// are three roles of the same question, and `is:`/`type:` are two spellings
 /// of one field. The tree records the *field*, not the word that named it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,20 +117,20 @@ pub enum Field {
     ///
     /// Its own field rather than a shape of `when:`, because it is not a span
     /// and cannot be answered as one: a span is two ends, and this is a day of
-    /// the year with the year taken off. §6.2 — it exists to delete a step
+    /// the year with the year taken off. §3.4 — it exists to delete a step
     /// from the pipeline, because `anniversary` was never a primitive. It is a
     /// date condition and a derived column, and pretending otherwise is how a
     /// language grows an operation per question.
     SameDay,
     /// `with:khánh` — who was there.
     With,
-    /// `where:hanoi` — where it happened.
+    /// `place:hanoi` — where it happened.
     Place,
     /// `about:synabit` — what it was about.
     About,
     /// `shape:occasion`.
     Shape,
-    /// `magnitude:>4`.
+    /// `size:>4`.
     Size,
 }
 
@@ -160,7 +161,7 @@ pub enum Value {
     Text(String),
     /// Compared against text: `due_date:<2026-09-01`.
     Compare(Comparison, String),
-    /// Compared against a number, already read: `magnitude:>4`.
+    /// Compared against a number, already read: `size:>4`.
     ///
     /// Held as a number rather than as text because the parser refuses to make
     /// the term at all when the text is not a number, so nothing downstream
@@ -195,11 +196,10 @@ pub enum Expr {
     Term(Term),
     Not(Box<Expr>),
     And(Vec<Expr>),
-    /// Not built by the parser yet — step 3 of §15.3 does that. It is here
-    /// now so that `ParsedQuery::of` can already refuse it, which is the whole
-    /// safety of step 3: the flat view has no slot for an alternative, and a
-    /// flat view that silently kept one branch would answer a smaller question
-    /// than the one asked.
+    /// `a OR b` (§3.6). `ParsedQuery::of` refuses it (`or_in_the_query_bar`,
+    /// §5.5): the flat view has no slot for an alternative, and a flat view
+    /// that silently kept one branch would answer a smaller question than the
+    /// one asked.
     Or(Vec<Expr>),
 }
 
@@ -213,7 +213,7 @@ impl Default for Expr {
 
 /// What a `stats` stage counts up.
 ///
-/// §7.1: the grammar slot is fixed and the **table of names inside it is
+/// §4.1: the grammar slot is fixed and the **table of names inside it is
 /// open**. `sum(x)` and its kin cost an entry here and not one comma of
 /// syntax, which is the whole reason the slot was drawn this wide while only
 /// `count` shipped. They came with Syn's `crunch` (2026-10-11), because a model
@@ -428,7 +428,7 @@ fn arith_factor(t: &[String], at: &mut usize) -> Result<Arith, String> {
 
 /// What rows are gathered under.
 ///
-/// §7.3: `day`, `week`, `month` and `year` are **special**. They gather by the
+/// §4.1: `day`, `week`, `month` and `year` are **special**. They gather by the
 /// row's *day*, wherever that is, rather than by a field that happens to be
 /// called "month" — because no row has a field called month, and gathering by
 /// one would answer nothing and explain nothing.
@@ -469,8 +469,8 @@ impl Bucket {
 
 /// What a `seq` stage works out about each run of rows.
 ///
-/// §7.1 again: one slot, an open table of names. `streak`, `since-prev` and
-/// `running` are named in the design and cost an entry here when they arrive.
+/// One slot, an open table of names, again. `streak`, `since-prev` and
+/// `running` are planned (§10) and cost an entry here when they arrive.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Sequence {
     Gaps,
@@ -478,8 +478,8 @@ pub enum Sequence {
 
 /// What an `explode` stage opens up into more rows.
 ///
-/// §7.1 once more: one slot, an open table. `tags` and `people` are named in
-/// the design and cost an entry here when they come.
+/// One slot, an open table, once more. `tags` and `people` are planned (§10)
+/// and cost an entry here when they come.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Opened {
     Sentences,
@@ -554,7 +554,7 @@ pub struct Query {
     ///
     /// Parsing stays infallible — a dozen callers rely on it — so a word the
     /// grammar cannot make sense of lands here rather than becoming a filter
-    /// on a property of that name. That was the whole of §9 and step 0.
+    /// on a property of that name. That is the whole of §6.
     pub refused: Vec<Refusal>,
     /// How many matching rows to skip, for reaching past the cap.
     ///
@@ -563,15 +563,16 @@ pub struct Query {
     /// carrying `offset:500` in its text would reopen on page two for ever.
     /// The caller sets it after parsing.
     pub offset: u32,
-    /// What to do with the rows once they are found (§7).
+    /// What to do with the rows once they are found (§4).
     pub stages: Vec<Stage>,
 }
 
 /// Words that used to mean something and now mean it under another name.
 ///
-/// §11. They are listed rather than deleted because deleting a keyword does
-/// not make it stop parsing — it makes it parse as *a frontmatter key of that
-/// name*, which answers 0 and explains nothing.
+/// Refused as `renamed` (§5.1, §6.2). They are listed rather than deleted
+/// because deleting a keyword does not make it stop parsing — it makes it
+/// parse as *a frontmatter key of that name*, which answers 0 and explains
+/// nothing.
 const RENAMED: &[(&str, &str)] = &[("where:", "place:"), ("magnitude:", "size:")];
 
 /// And the one source that was renamed.
@@ -597,8 +598,8 @@ impl Query {
     /// answerable of an *event*, so writing `with:` is already the act of
     /// saying which table to read.
     ///
-    /// §4 proposed defaulting to `notes` instead. That was written before this
-    /// code was read: it would turn every `with:khánh` anybody has ever typed
+    /// The first design of this grammar proposed defaulting to `notes` (now
+    /// `nodes`) instead. That was written before this code was read: it would turn every `with:khánh` anybody has ever typed
     /// into a refusal, and `when:` is the word the timeline is *made of*.
     /// Naming the source is worth having because it lets a question mean one
     /// thing when it uses words from both halves — not because guessing was
@@ -846,7 +847,7 @@ pub fn parse(raw: &str) -> Query {
             // become a bare word, which would turn `notes when:2019` from a
             // question about notes into a search for the word "notes" — and
             // then, having no node words left, into a question about events.
-            // Exactly the silent change of meaning §9 exists to stop.
+            // Exactly the silent change of meaning §6 exists to stop.
             q.refused
                 .push(Refusal::renamed(RENAMED_SOURCE.0, RENAMED_SOURCE.1));
             tokens.remove(0);
@@ -893,7 +894,7 @@ fn read_stage(run: &[String], q: &mut Query) {
     match name {
         "stats" => {
             // `stats <fn>[, <fn>…] [by <key>]` — the slot is fixed, the table
-            // of names inside it is open (§7.1). Without `by`, every row is
+            // of names inside it is open (§4.1). Without `by`, every row is
             // one heap: the grand total a sum is usually asked for.
             let mut tallies = Vec::new();
             let mut at = 0usize;
@@ -1006,7 +1007,7 @@ fn read_stage(run: &[String], q: &mut Query) {
 
 /// A token stream being read as a tree.
 ///
-/// Recursive descent over §3's grammar, which is Lucene's precedence and
+/// Recursive descent over the grammar of §3.6, which is Lucene's precedence and
 /// everyone else's: `NOT` binds tighter than `AND`, which binds tighter than
 /// `OR`, and brackets beat all three.
 struct Reader<'a> {
@@ -1169,7 +1170,7 @@ impl Reader<'_> {
         // read, and a date only where `timeline::when` can read it.
         if let Some(stripped) = lower.strip_prefix("when:") {
             let value = unquoted(stripped);
-            // `same-day-as(x)` is the one call the grammar ships (§6.2). The
+            // `same-day-as(x)` is the one call the grammar ships (§3.4). The
             // tokenizer already keeps a name and its bracket together, so this
             // arrives whole.
             if let Some(inner) = value
@@ -1185,7 +1186,8 @@ impl Reader<'_> {
             }
             return (!value.is_empty()).then(|| Expr::Term(Term::text(Field::When, value)));
         }
-        // `with:`, `where:` and `about:` are three of §4.2's four roles. The
+        // `with:`, `place:` and `about:` are three of the four roles
+        // (`docs/features/timeline.md` §5.3). The
         // fourth, `evidence`, is not a question anybody asks: nobody looks for
         // "events a photograph belongs to" — they look at the photograph.
         //
@@ -1202,10 +1204,10 @@ impl Reader<'_> {
             };
             return (!value.is_empty()).then(|| Expr::Term(Term::text(field, value)));
         }
-        // The two words §11 renamed. Refused rather than quietly left to the
+        // The two renamed words (§5.1). Refused rather than quietly left to the
         // property catch-all below, where `where:hanoi` would become a filter
         // on a frontmatter key named `where` and answer 0 without a word about
-        // why — which is the whole failure this document exists to stop.
+        // why — which is the whole failure this grammar exists to stop.
         if let Some(renamed) = RENAMED
             .iter()
             .find(|(old, _)| lower.starts_with(old))
@@ -1223,17 +1225,18 @@ impl Reader<'_> {
         if let Some(stripped) = lower.strip_prefix("size:") {
             let value = unquoted(stripped);
             // `size:4` used to mean **at least** 4 while `priority:3` meant
-            // exactly 3 — one shape, two meanings (§6.1). The exception is
+            // exactly 3 — one shape, two meanings (§3.5). The exception is
             // gone, and it is not replaced by equality: size is a computed
             // real number, so `= 4` would be a filter that almost never
             // matches and never says why. So a bare number is refused and the
             // comparison has to be written.
             //
-            // The word scale of §6.3 (`size:big`) is the reading for a person
+            // The word scale (`size:big`, §10) is the reading for a person
             // rather than a machine, and it waits on thresholds measured
-            // against a vault — §16 Bước 8 showed the distribution is
-            // currently degenerate, so fixing numbers to words now would be
-            // fixing them to a broken one.
+            // against a vault — the distribution was measured as degenerate
+            // (`docs/timeline-2026-09-17.md` §16 Bước 8, retired;
+            // `git show 75e4989b:docs/timeline-2026-09-17.md`), so fixing
+            // numbers to words now would be fixing them to a broken one.
             return match split_comparison(value) {
                 Some((comparison, rest)) => match rest.trim().parse::<f64>() {
                     Ok(number) => Some(Expr::Term(Term {
@@ -1513,7 +1516,7 @@ mod tests {
         );
     }
 
-    /// `NOT` binds tighter than `AND`, which binds tighter than `OR` — §3,
+    /// `NOT` binds tighter than `AND`, which binds tighter than `OR` — §3.6,
     /// and everybody else's. Written out as a tree because that is the only
     /// place the precedence is visible.
     #[test]
@@ -1550,7 +1553,7 @@ mod tests {
         );
     }
 
-    /// The debt step 0 could not pay. `-with:khánh` used to become *a note
+    /// What the first reader could not do. `-with:khánh` used to become *a note
     /// whose `with` frontmatter field is not khánh*, because the reader knew a
     /// small list of what could be negated and `with:` was not on it.
     #[test]
@@ -1634,7 +1637,7 @@ mod tests {
         assert!(parse("notes").refused.is_empty());
     }
 
-    /// §6.2: this day in other years is **not** a span, so it is not a shape
+    /// §3.4: this day in other years is **not** a span, so it is not a shape
     /// of `when:` — a span is two ends, and this is a day of the year with the
     /// year taken off.
     #[test]
@@ -1722,8 +1725,8 @@ mod tests {
         assert!(q.sort.is_some_and(|s| s.descending && s.key == "priority"));
     }
 
-    /// The point of the whole step: when `OR` starts parsing in step 3, a
-    /// caller still reading the flat view must complain rather than answer a
+    /// The point of the flat view's refusals: now that `OR` parses, a caller
+    /// still reading the flat view must complain rather than answer a
     /// smaller question than the one asked.
     #[test]
     fn the_flat_view_refuses_an_or_rather_than_keeping_one_branch() {

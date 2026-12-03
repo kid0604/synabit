@@ -1,5 +1,5 @@
 /**
- * Bước 0 of Syn's visuals (`docs/syn-visuals-plan-2026-10-26.md`): frame the
+ * The check that a visual's frame holds (`docs/syn/visuals.md` §12): frame the
  * attack page `synvisual://…/spike/attack` the way a visual will be framed,
  * collect what it reports, and add what only the host can see.
  *
@@ -139,7 +139,7 @@ export function summarise(rows: SpikeRow[], userAgent: string, origin: string): 
   };
 }
 
-/** One table row per result, ready to paste under appendix A. */
+/** One Markdown table row per result, ready to paste into a record of the run. */
 export function asMarkdown(report: SpikeReport): string {
   const lines = [
     `${report.when} · ${report.userAgent}`,
@@ -319,8 +319,8 @@ export function judgeChat(seen: ChatSeen): SpikeRow[] {
 /**
  * A visual kept in the open vault, shown by the chat's own `SynVisual` — the
  * component, the meta command, `/v/<id>` and the host bridge together, under
- * the app's CSP. Needs a vault: an unattended run opens a test one (see the
- * plan's Bước 0 instructions).
+ * the app's CSP. Needs a vault: an unattended run opens a test one (see
+ * `docs/syn/visuals.md` §12).
  */
 async function runInChat(timeoutMs: number): Promise<SpikeRow[]> {
   const base: ChatSeen = {

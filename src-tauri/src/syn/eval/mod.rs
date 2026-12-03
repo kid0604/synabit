@@ -4,8 +4,9 @@
 //!
 //! Every review of Syn so far scored it by reading the code and a month of run
 //! files. Neither says whether a change made it better. The 2026-09-26 review
-//! asked for this ("Phase H — measure with real models") before any new
-//! capability, and capabilities shipped without it. So this is the instrument:
+//! (retired; `git show 75e4989b:docs/syn-agent-review-2026-09-26.md`) asked
+//! for this ("Phase H — measure with real models") before any new capability,
+//! and capabilities shipped without it. So this is the instrument:
 //! a fixed set of tasks, run through the same path a message from the app
 //! takes, graded by what the vault looks like afterwards and what the run did.
 //!
@@ -21,8 +22,8 @@
 //! # Running it
 //!
 //! ```bash
-//! SYN_EVAL_PROVIDER=anthropic SYN_EVAL_MODEL=claude-haiku-4-5 SYN_EVAL_KEY=… \
-//!   cargo test --lib syn::eval::suite -- --ignored --nocapture
+//! SYN_EVAL_PROVIDER=openai SYN_EVAL_MODEL=gpt-6-luna SYN_EVAL_KEY=keychain \
+//!   cargo test --lib syn::eval::tests::suite -- --ignored --nocapture
 //! ```
 //!
 //! `SYN_EVAL_TASKS` picks `smoke`, `all` (the default) or a category name;
@@ -30,8 +31,9 @@
 //! where the report goes; `SYN_EVAL_KEEP` a folder for every visual a trial
 //! drew, as a page that stands alone. `tests::ask` asks questions that are not
 //! tasks the same way. `quality` measures what Syn draws — its own runner,
-//! `tests::visual_quality`, since a visual is scored, not passed or failed. `harness_runs_the_product_path` below runs without a
-//! model and is what keeps the harness itself honest in CI.
+//! `tests::visual_quality`, since a visual is scored, not passed or failed.
+//! `tests::harness_runs_the_product_path` runs without a model and is what
+//! keeps the harness itself honest in CI. More in `docs/syn/eval.md`.
 
 pub mod connectors;
 pub mod fixture;

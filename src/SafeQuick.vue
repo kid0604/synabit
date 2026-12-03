@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Safe's Quick Access: Cmd/Ctrl+Alt+\ from anywhere, type a few letters,
- * Enter, paste. The desktop's stand-in for a browser extension — section 9.6
- * of `docs/safe-2026-09-28.md`.
+ * Enter, paste. The desktop's stand-in for a browser extension —
+ * `docs/features/safe.md` §7.3.
  *
  * Its own root, like the capture box, so it appears at once instead of
  * running the app's setup. It shows summaries only; copying goes through

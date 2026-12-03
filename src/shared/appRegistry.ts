@@ -89,7 +89,7 @@ export const BUILT_IN_APPS: readonly AppEntry[] = [
  *
  * Safe opens with a master password and a Secret Key. Offering it in App
  * Lock's list would let somebody believe a four-digit PIN was what protected
- * it — see section 9.1 of `docs/safe-2026-09-28.md`.
+ * it — see `docs/features/safe.md` §16.
  */
 export const SELF_LOCKING_APPS: readonly string[] = ['safe'];
 

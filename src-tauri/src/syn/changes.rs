@@ -26,9 +26,10 @@
 //! - It is applied through `execute_tool` with the app's PIN locks in force,
 //!   as the model's call would have been. A locked note is refused when the
 //!   change is staged, and again when it is applied.
-//! - Only in the app, only for the run the person asked (not a helper), and
-//!   never in plan mode. Telegram and routines have no card to hold it on, and
-//!   still refuse. See `gate::decide`.
+//! - Only where someone answers (`Surface::someone_answers`: the app, and
+//!   Telegram, whose card has buttons), only for the run the person asked (not
+//!   a helper), and never in plan mode. A routine has no card to hold it on,
+//!   and still refuses. See `gate::decide`.
 //! - Which tools can be held is their row in `syn::policy` (`staged()`): the
 //!   changes a person can be shown. A recipe is the union of its steps and
 //!   reshaping a kind touches every note of it; both are still refused.

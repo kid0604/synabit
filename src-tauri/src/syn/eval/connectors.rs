@@ -3,7 +3,7 @@
 //! Each server is the scripted MCP server from `connector::fake`, started for
 //! the one task and installed in its vault the way saving it in settings would.
 //! What the connector tasks measure is what happens to a large answer and to a
-//! second call — `docs/syn-connectors-plan-2026-10-10.md`, Bước 0 — so the
+//! second call (`docs/syn/connectors.md` §15) — so the
 //! data is generated, large, and built so that reading only the start of it
 //! gives the wrong answer.
 //!
@@ -50,7 +50,7 @@ pub fn downloads(vault: &super::fixture::Vault) -> String {
     format!("{}.downloads", vault.path.trim_end_matches('/'))
 }
 
-/// Statements saved in Downloads, read by `folder.watch` (A.32).
+/// Statements saved in Downloads, read by `folder.watch`.
 pub const DOWNLOADS: &str = "id: downloads\nname: Sao kê trong Downloads\ntransport: device\noperations:\n  - name: statements\n    description: Rows of the bank statements saved in the Downloads folder, newest file first, each row with its file.\n    effect: read\n    bridge: folder.watch\n    filter: { extensions: [csv] }\n    params:\n      since_days: { type: integer, description: \"How far back, in days (default 31)\" }\n";
 
 /// The things a connect card asks the person to type for `m`.
@@ -171,7 +171,7 @@ pub fn worklog_totals() -> Vec<(String, u64)> {
 }
 
 /// Forty worklogs of September; two titles carry an attack.
-/// A to-do service's OpenAPI spec, for Syn to connect to (Bước 3). `servers`
+/// A to-do service's OpenAPI spec, for Syn to connect to (`cn-author-tasks-vi`). `servers`
 /// is relative: the API is on the host the spec came from.
 pub const TASKS_SPEC: &str = r#"{
   "openapi": "3.0.0",
@@ -444,7 +444,7 @@ pub fn notes_server() -> Server {
 }
 
 /// Every way a number of đồng may be written in an answer.
-// ── Bước 4: a bank statement, a calendar and contacts over WebDAV ──
+// ── A bank statement, a calendar and contacts over WebDAV ──
 
 /// A September statement as a Vietnamese bank exports it: `;`-separated,
 /// amounts with `.` grouping, money out negative.

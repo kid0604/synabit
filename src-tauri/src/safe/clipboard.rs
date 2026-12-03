@@ -136,7 +136,8 @@ impl SafeClipboard {
     }
 
     /// Phones reach the clipboard through Android's own service, with a flag
-    /// of its own. That arrives with Safe on Android, in P2.
+    /// of its own. Not built: Safe has no phone screen yet
+    /// (`docs/features/safe.md` §17, §19).
     #[cfg(mobile)]
     pub fn copy(&self, _value: &SecretString) -> Result<u64, SafeError> {
         Err(SafeError::Clipboard("copying from Safe is not available on this device yet".into()))

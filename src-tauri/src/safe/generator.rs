@@ -8,7 +8,7 @@
 //!
 //! Passphrases use the BIP39 English list already in the binary: 2,048 words,
 //! 11 bits each, every word identifiable by its first four letters. The EFF
-//! list the design names carries 12.9 bits a word, but it is 60 KB of new data
+//! list Safe's first design named carries 12.9 bits a word, but it is 60 KB of new data
 //! and a new licence, for what one extra word buys back.
 
 use serde::{Deserialize, Serialize};
@@ -176,7 +176,7 @@ pub fn recipe_bits(recipe: &Recipe) -> f64 {
 /// A deliberately pessimistic guess at the strength of a password a person
 /// chose.
 ///
-/// Not zxcvbn — that is P4, behind a size review. This one only knows the
+/// Not zxcvbn, which is desktop-only for its size (`health`). This one only knows the
 /// commonest ways people fool themselves: a repeated or sequential run counts
 /// as one character, and the character pool is only what the password
 /// actually uses. It will call `Tr0ub4dor&3` stronger than it is. It will not

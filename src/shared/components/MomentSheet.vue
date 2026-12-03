@@ -13,7 +13,8 @@
  * # What is theirs
  *
  * Everything here. Whatever they change joins `hand` in the moment's file, so
- * no later reading of the note proposes over it (§15.2) — the same promise the
+ * no later reading of the note proposes over it (`docs/features/timeline.md`
+ * §8.3) — the same promise the
  * review already carries. The quote and the note it came from are not editable
  * for the same reason they are not editable there: they are the evidence.
  */

@@ -27,7 +27,8 @@ const props = defineProps<{
   /**
    * Whether a row may be put away — asked of the caller rather than assumed,
    * because a refusal is a decision about the timeline and this view also
-   * draws ordinary tables of notes. See `shared/putAway`.
+   * draws ordinary tables of notes. The `shared/putAway` this was written for
+   * is gone, and no caller sets it today.
    */
   offerPutAway?: boolean;
 }>();

@@ -267,8 +267,8 @@ fn view<'a>(ledger: &'a crate::syn::consent::Ledger, until_done: &'a dyn Fn(&Cap
     }
 }
 
-/// The gate's part in sending a Safe secret (`safe::bridge`, section 8.4 of
-/// `docs/safe-2026-09-28.md`): the Safe says whether the item may go to this
+/// The gate's part in sending a Safe secret (`safe::bridge`,
+/// `docs/features/safe.md` §10.3): the Safe says whether the item may go to this
 /// server, and only then is the user asked — per item and server.
 mod secrets {
     use super::*;
@@ -544,7 +544,7 @@ async fn the_registry_offers_connected_tools_where_someone_answers() {
     crate::syn::consent::revoke(vault, &search.scope_key().expect("a scope")).expect("revoked");
     assert!(offered(Surface::Routine, &clean).is_empty());
     // After reading a page: no read, and only the sends — which go only by an
-    // approved plan (`syn::writes`). Before step 2 this was nothing at all.
+    // approved plan (`syn::writes`). Before plans of sends this was nothing at all.
     let mut after_a_page = offered(Surface::App, &crate::syn::taint::Taint::already());
     after_a_page.sort();
     assert_eq!(after_a_page, ["connector__jira_reg__add_comment", "connector__jira_reg__create_issue"]);
@@ -649,7 +649,7 @@ async fn testing_a_server_lists_its_tools_and_keeps_nothing() {
     assert!(!failed.ok && failed.error.is_some() && !failed.desktop_only);
 }
 
-/// The canary (section 14.4 of `docs/safe-2026-09-28.md`), at the one door a
+/// The canary (`docs/features/safe.md` §10.8), at the one door a
 /// secret leaves by. A value in the Safe goes to the connector it was given
 /// to — the server receives it — and nowhere else: not back to the model when
 /// the server echoes it, not to a server it was not given to.

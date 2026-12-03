@@ -1,17 +1,17 @@
 //! The moment reader, third version: blocks, put on the day they tell about,
 //! read a day at a time.
 //!
-//! The design is `docs/timeline-extract-v3-2026-09-22.md`. In short:
+//! The design is §9 of `docs/features/timeline.md`. In short:
 //!
 //! 1. Every note the reader may read is split into **blocks** (`blocks.rs`).
 //! 2. Each block gets a **frame day** — the day "today" means in it: the day of
 //!    a daily note, the day of a capture or an event, or else the day its
-//!    words first appeared in the note's history (§4.2).
+//!    words first appeared in the note's history (§9.4).
 //! 3. Blocks not read before go into the **bag** of their frame day, beside
 //!    what else is known about that day — the calendar, tasks finished, the
-//!    moments already kept — and the people likely to be named (§4.3, §5).
+//!    moments already kept — and the people likely to be named (§9.6, §10).
 //! 4. A bag is one model call, under one fixed set of instructions and one
-//!    JSON schema (§5.5, §6). The reply is checked (§7) and becomes proposals.
+//!    JSON schema (§9.6). The reply is checked (§9.7) and becomes proposals.
 //!
 //! What a reading read is recorded by block, so an edit elsewhere in a note
 //! does not send the whole note back to the model, and a note moved to
@@ -50,7 +50,7 @@ const MOST_CONTEXT: usize = 3_000;
 /// People named in a bag, at most. Family is always among them.
 const MOST_PEOPLE: usize = 40;
 
-/// The kinds a moment can be, until the vault says otherwise (§6).
+/// The kinds a moment can be, until the vault says otherwise (§9.1).
 ///
 /// A starting point, not a law: `Config::categories` is what a reading is
 /// actually held to, and the person edits it.
@@ -294,7 +294,7 @@ fn day_of_millis(ms: i64) -> Option<NaiveDate> {
     DateTime::<Utc>::from_timestamp_millis(ms).map(|at| at.with_timezone(&Local).date_naive())
 }
 
-/// Split one node and give each block its frame day (§4.2).
+/// Split one node and give each block its frame day (§9.4).
 pub fn source(node: &NodeRow, history: History, today: NaiveDate) -> Option<Source> {
     let (recorded, by_day) = extract::recorded(node.node_type, node.properties, node.created_at)?;
     // A daily note, a capture, an event, a task, a meeting written down:
@@ -302,8 +302,8 @@ pub fn source(node: &NodeRow, history: History, today: NaiveDate) -> Option<Sour
     let one_day = by_day || matches!(node.node_type, "event" | "interaction" | "task");
     let mut out = Vec::new();
     // A task or a calendar entry says what it is in its name, and usually has
-    // no body at all — so the name is the first thing read (§14, chốt
-    // 2026-09-23: task và lịch hẹn được đọc như mọi node khác).
+    // no body at all — so the name is the first thing read (§9.3: task và
+    // lịch hẹn được đọc như mọi node khác).
     let named = matches!(node.node_type, "task" | "event")
         .then(|| blocks::of_title(&title_with_time(node)))
         .flatten();
@@ -422,7 +422,7 @@ pub struct Read {
     pub whole: HashSet<String>,
     /// and when it last read each note, in unix ms.
     pub notes: HashMap<String, i64>,
-    /// Kept moments already asked about, as `moment:<path>\0<state>` (§15).
+    /// Kept moments already asked about, as `moment:<path>\0<state>` (§9.10).
     pub changes: HashSet<String>,
 }
 
@@ -469,7 +469,7 @@ pub fn standing(source: &Source, block: &Block, read: &Read) -> Standing {
     if read.blocks.contains(&block.hash) {
         return Standing::Read;
     }
-    // An edit of a block already read is that block (§4.1). Only an older
+    // An edit of a block already read is that block (§9.5). Only an older
     // block of the same note counts: the same sentence in two notes is two
     // things written.
     let edited = source.history.text.iter().any(|(hash, text)| {
@@ -517,7 +517,7 @@ pub struct Bag {
     pub kept: Vec<String>,
     pub people: Vec<(String, Person)>,
     pub writer: Option<String>,
-    /// The last few times the person corrected a reading (§8.2).
+    /// The last few times the person corrected a reading (§10).
     pub corrections: Vec<Correction>,
     /// The kinds a moment can be, in this vault (`Config::categories`).
     pub categories: Vec<String>,
@@ -540,7 +540,7 @@ pub const CORRECTIONS: usize = 20;
 
 /// Where corrections are kept: `Timeline/corrections/<device>.json`.
 ///
-/// A correction is a decision the person made (§4.7, tier 2), so it is in the
+/// A correction is a decision the person made (§1.2, tier 2), so it is in the
 /// vault, not in `timeline.db` — which is an index and may be deleted at any
 /// time. One file per device, as the reviews are: each device only ever adds
 /// to its own, so there is nothing for sync to merge, and the reading is told
@@ -716,7 +716,7 @@ pub struct Day {
 /// The moments already kept, by day: what a reading must not propose again.
 ///
 /// The calendar and the day's finished tasks used to be listed here too. They
-/// are read as blocks of their own now (§14), so a reading sees them as it
+/// are read as blocks of their own now (§9.3), so a reading sees them as it
 /// sees everything else, and can quote them.
 pub fn days(db: &DbBridge) -> AppResult<HashMap<NaiveDate, Day>> {
     let mut stmt = db
@@ -856,7 +856,7 @@ pub fn left_to_read(db: &DbBridge, conn: &Connection, config: &Config, today: Na
 pub struct Plan {
     pub pending: Vec<Bag>,
     pub old_version: Vec<Bag>,
-    /// Kept moments whose source has changed under them (§15).
+    /// Kept moments whose source has changed under them (§9.10).
     pub changes: Vec<Change>,
     /// Blocks already read by this reader.
     pub done: usize,
@@ -1032,7 +1032,7 @@ fn bag(key: String, day: NaiveDate, group: &[(usize, usize)], sources: &[Source]
 }
 
 /// A bag of one line, for the compose box: the same reading as a day's, of
-/// one sentence somebody typed (§9).
+/// one sentence somebody typed (§8.1).
 pub fn bag_of_line(line: &str, day: NaiveDate, directory: &Directory) -> Option<Bag> {
     let text = line.trim();
     if text.is_empty() {
@@ -1051,7 +1051,7 @@ pub fn bag_of_line(line: &str, day: NaiveDate, directory: &Directory) -> Option<
     Some(bag(when::iso(day), day, &[(0, 0)], std::slice::from_ref(&source), None, directory))
 }
 
-// ─── When the source changes under a kept moment (§15) ──────────
+// ─── When the source changes under a kept moment (§9.10) ────────
 
 /// What became of the words a kept moment was read from.
 #[derive(Debug, Clone, PartialEq)]
@@ -1391,8 +1391,8 @@ fn the_card(change: &Change, verdict: &str, model: &str) -> Extracted {
 
 // ─── Asking ──────────────────────────────────────────────────────
 
-/// What every reading is told, word for word as §5.5 writes it. Fixed, and
-/// first, so a provider that caches a prompt's opening caches this.
+/// What every reading is told (§9.6). Fixed, and first, so a provider that
+/// caches a prompt's opening caches this.
 pub const INSTRUCTIONS: &str = r#"You read a person's own notes for one day and list the MOMENTS in their life that day.
 
 A moment is something that HAPPENED, that the writer took part in or was directly
@@ -1470,7 +1470,7 @@ Examples (one READ block each, the day given is 2026-07-22, a Wednesday):
 [b1] Phan Hương Lê gọi trao đổi về hợp đồng.   (PEOPLE: p1 Phan Hương Lê)
 → {"moments": [{"title": "Trao đổi hợp đồng với Phan Hương Lê", "date": "2026-07-22", "precision": "day", "date_basis": "the_day", "people": [{"ref": "p1"}], "category": "work", "quote": {"source": "b1", "text": "Phan Hương Lê gọi trao đổi về hợp đồng."}}]}"#;
 
-/// The message for one bag (§5.5).
+/// The message for one bag (§9.6).
 pub fn message(bag: &Bag) -> String {
     let mut out = String::new();
     match &bag.writer {
@@ -1527,7 +1527,7 @@ pub fn message(bag: &Bag) -> String {
     out
 }
 
-/// The shape a reply must have (§6), for providers that can be held to one.
+/// The shape a reply must have (§9.6), for providers that can be held to one.
 ///
 /// The kinds come from the vault, so a kind somebody added is one the model
 /// may answer with, and one it has never heard of is not.
@@ -1630,7 +1630,7 @@ pub fn parse_reply(reply: &str) -> Option<Vec<RawMoment>> {
     (start < end).then(|| serde_json::from_str::<Shape>(&reply[start..=end]).ok()).flatten().map(|shape| shape.moments)
 }
 
-// ─── Checking (§7) ───────────────────────────────────────────────
+// ─── Checking (§9.7) ─────────────────────────────────────────────
 
 fn tidy(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase()

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * The tray for what Syn read out of the person's notes (Nhát E).
+ * The tray for what Syn read out of the person's notes
+ * (`docs/features/timeline.md` §8.2, §9).
  *
  * The content only: where this is shown is `NexusApp`'s business, and it is
  * a screen of its own now. It used to carry its own button and open a 384px
@@ -8,10 +9,10 @@
  * "Look back". Reviewing is a long read, and it was given the least room on
  * the screen.
  *
- * Every row is a proposal: nothing here has reached a note until "Keep" is
- * pressed, and until then the timeline leaves it out of every answer. Reading
- * is off until turned on here, and turning it on says first what is sent where
- * (§8.6 of `docs/timeline-2026-09-17.md`). See `src-tauri/src/timeline/extract.rs`.
+ * Every row is a proposal: nothing here is a moment until "Keep" is pressed,
+ * and until then the timeline leaves it out of every answer. Reading is off
+ * until turned on in Settings › Timeline, and turning it on says first what is
+ * sent where (§9.1). See `src-tauri/src/timeline/extract.rs`.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -69,7 +70,7 @@ const byDay = computed(() => {
     return [...days.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([day, proposals]) => ({ day, proposals }));
 });
 
-/** A change to a moment already kept (§15) rather than something new. */
+/** A change to a moment already kept (§9.10) rather than something new. */
 const isAChange = (p: Proposal) => !!p.about_moment;
 const keptMoment = (p: Proposal) => (p.about_moment ? status.value?.moments[p.about_moment] ?? null : null);
 
@@ -77,7 +78,7 @@ const keptMoment = (p: Proposal) => (p.about_moment ? status.value?.moments[p.ab
  * What a change would change, field by field: what is kept, what is proposed.
  *
  * Fields the person wrote themselves are never in it — the reader does not
- * write over a decision (§15.2).
+ * write over a decision (§9.10).
  */
 const diff = (p: Proposal) => {
     const was = keptMoment(p);
@@ -477,7 +478,7 @@ const details = (p: Proposal) =>
                             ]"
                             @click="selected = p.id"
                         >
-                            <!-- A change to a moment already kept (§15): what it
+                            <!-- A change to a moment already kept (§9.10): what it
                                  says now, and what the note says now. -->
                             <template v-if="isAChange(p)">
                                 <p data-change class="text-xs font-semibold text-amber-700 dark:text-amber-400">

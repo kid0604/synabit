@@ -1,5 +1,5 @@
 //! Keeping secrets out of what Syn sends and keeps — the leak guard of
-//! section 8.10.
+//! `docs/features/safe.md` §10.7.
 //!
 //! People paste API keys into notes, and passwords into chat. The first reaches
 //! a cloud provider the moment Syn reads the note; the second the moment it is

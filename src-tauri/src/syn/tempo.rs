@@ -14,7 +14,9 @@
 //!
 //! # Where the design this came from was wrong
 //!
-//! `docs/syn-from-assistant-to-colleague-2026-09-06.md` says an instant question
+//! `docs/syn-from-assistant-to-colleague-2026-09-06.md` (retired;
+//! `git show 75e4989b:docs/syn-from-assistant-to-colleague-2026-09-06.md`) says
+//! an instant question
 //! is one that "parses into a structured query with no significant free text",
 //! and points at `search::parse_query`. That is not what `parse_query` does with
 //! prose. It reads *query syntax* — `type:task status:todo` — and a person

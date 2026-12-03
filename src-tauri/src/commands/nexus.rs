@@ -118,7 +118,8 @@ fn nexus_item(db: &crate::db::DbBridge, id: String) -> AppResult<NexusItem> {
 }
 
 /// FTS5-powered universal search across all item types.
-/// Supports advanced query syntax: is:, #tag, "phrase", -exclude, in:title, status:, date:
+/// Supports part of the query syntax: is:, #tag, "phrase", -exclude, in:title,
+/// status:, key:value; refuses the rest (`docs/query-grammar.md` §5.5).
 #[tauri::command(async)]
 #[allow(clippy::too_many_arguments)]
 pub fn search_nexus(
@@ -414,8 +415,8 @@ pub fn list_observed_types(
 ///
 /// One command rather than two, because a person asking a question does not
 /// know which table holds the answer and should not have to. The words decide:
-/// `with:`, `where:`, `about:`, `when:`, `shape:` and `magnitude:` are only
-/// answerable of an event, so writing one of them is the same act as naming
+/// `with:`, `place:`, `about:`, `when:`, `shape:` and `size:` are only
+/// answerable of an event (`docs/query-grammar.md` §2), so writing one of them is the same act as naming
 /// the timeline. Everything else means what it has always meant, so no call
 /// that worked before this changes.
 ///
@@ -504,9 +505,8 @@ fn answer(
 /// The vault's words, with everything withheld already gone.
 ///
 /// This is where the consent layer meets the query language, and the order is
-/// the whole of it: a sealed note, a sealed period, a hushed day, a hushed
-/// moment and a hushed sentence are dropped **before** anything is built out
-/// of them. Not filtered from the answer — never read. `timeline::year`
+/// the whole of it: a hushed day, a hushed moment and a hushed sentence are
+/// dropped **before** anything is built out of them. Not filtered from the answer — never read. `timeline::year`
 /// established the rule ("so it was not merely left out of the answer — it was
 /// never sent") and a lens that can reach the same sentences has to keep it,
 /// or the language is a hole in the layer above it.
@@ -933,11 +933,12 @@ mod graph_tests {
 
 #[cfg(test)]
 mod consent_gate {
-    //! The one thing step 7 must not get wrong.
+    //! The one thing `explode sentences` must not get wrong
+    //! (`docs/query-grammar.md` §4.6).
     //!
     //! `| explode sentences` is the first part of the query language that can
     //! reach the **words a person wrote**, rather than the titles and dates an
-    //! index holds. Everything above it — seals, hushes — exists to decide
+    //! index holds. Everything above it — the hushes — exists to decide
     //! what the app may look at. A language that can reach round that is not a
     //! feature with a bug in it; it is a hole in the layer, and the layer is
     //! the reason any of this is allowed near a diary.
@@ -987,8 +988,8 @@ mod consent_gate {
 
 
 
-    /// A hush is quieter than a seal — the app simply does not raise it first
-    /// — and one sentence can be hushed on its own. Both have to hold here.
+    /// A hush is quiet rather than hidden — the app simply does not raise it
+    /// first — and one sentence can be hushed on its own. Both have to hold here.
     #[test]
     fn a_hushed_sentence_is_left_behind_and_the_rest_are_not() {
         let (dir, db) = vault_with(serde_json::json!({ "date": DAY }));

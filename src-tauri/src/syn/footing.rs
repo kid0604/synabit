@@ -13,8 +13,9 @@
 //! # Why the transcript decides and not the model
 //!
 //! Because the model is the least reliable witness to its own confidence, and
-//! because `docs/adr-rag-vs-agentic-2026-09-03.md` measured what asking a local
-//! model for a self-report is worth: an instruction written for one specific
+//! because the RAG-vs-agentic ADR (retired;
+//! `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`) measured what
+//! asking a local model for a self-report is worth: an instruction written for one specific
 //! failure changed nothing at all and was reverted.
 //!
 //! The transcript already knows. A run that called `query_nodes`, got a result

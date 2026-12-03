@@ -145,7 +145,7 @@ pub struct UrlRule {
     pub match_: UrlMatch,
 }
 
-/// What Syn may know about an item. Section 8.2 of the design; stored from the
+/// What Syn may know about an item. `docs/features/safe.md` §10.1; stored from the
 /// start so that no item ever has to be migrated to gain it, and `Hidden` by
 /// default because an item nobody thought about is one Syn should not know of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -166,7 +166,8 @@ pub struct AiPolicy {
     #[serde(default)]
     pub level: AiLevel,
     /// `host:api.github.com` or `connector:linear`. Strings rather than an
-    /// enum until P3 gives them meaning.
+    /// enum; only `connector:` ones are ever filled — a `host:` one is kept but
+    /// no path of Syn's sends to a host (`docs/features/safe.md` §10.1).
     #[serde(default)]
     pub destinations: Vec<String>,
     #[serde(default)]
@@ -192,7 +193,7 @@ pub struct ItemBody {
     #[serde(default)]
     pub kind: ItemKind,
     pub title: String,
-    /// The short name Syn uses for the item. Unused until P3.
+    /// The short name Syn uses for the item: `{{safe:<handle>}}`.
     #[serde(default)]
     pub handle: Option<String>,
     #[serde(default)]
@@ -423,8 +424,8 @@ impl ItemBody {
     /// Fold in another version of this item, written at the same revision on
     /// another device.
     ///
-    /// The newer edit (by `updated_at`, then device) wins, as the design
-    /// says. Every concealed value the other version held that the winner does
+    /// The newer edit (by `updated_at`, then a hash of the body) wins, as
+    /// `docs/features/safe.md` §4 says. Every concealed value the other version held that the winner does
     /// not is kept in the winner's history, so two people changing one
     /// password at once lose neither. Deterministic: both devices fold the
     /// same pair into the same body, so they stop disagreeing. Returns whether

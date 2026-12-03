@@ -1,7 +1,7 @@
 //! How big something was, from what the event itself says.
 //!
 //! The timeline has no lanes. "Work", "life", "admin" are not what separates a
-//! wedding from a lunch — size is (`docs/timeline-2026-09-17.md` §4.1). So every
+//! wedding from a lunch — size is (`docs/features/timeline.md` §7.2). So every
 //! event carries one number, computed when the index is built, and a view that
 //! wants only the large ones is a `WHERE`, not a filter over types.
 //!
@@ -10,13 +10,13 @@
 //! Only the core: how long it lasted, how many took part, how much evidence
 //! there is, how much was written, and whether a person wrote it down or the
 //! app worked it out. It may **not** read the free-form part of an event
-//! (§4.8). That is why the signals arrive here as a small struct of their own
+//! (§5.4). That is why the signals arrive here as a small struct of their own
 //! rather than as an event: a field like `severity` cannot reach this function
-//! without somebody first making it a core field, which is rule 4 of §4.3.
+//! without somebody first making it a core field, which is the last rule of §5.4.
 //!
 //! # The weights are a first guess
 //!
-//! Open question 1 of the doc: there is nothing yet to ground them in. They are
+//! There is nothing yet to ground them in (§7.2). They are
 //! written here so they can be measured against a real vault and changed. The
 //! test below fixes the **order** they must produce on a hand-built set, not
 //! the numbers, so tuning does not mean rewriting the tests.
@@ -76,7 +76,7 @@ fn written_by_hand(source: &str) -> f64 {
 
 /// How much a view of this many days has room for.
 ///
-/// §4.5: zoom is a threshold on size, not a filter on type. Looking at a whole
+/// Zoom is a threshold on size, not a filter on type. Looking at a whole
 /// life you see the big things; pull into one month and all 102 tasks come
 /// back.
 ///
@@ -88,7 +88,7 @@ fn written_by_hand(source: &str) -> f64 {
 /// twenty of it.
 ///
 /// The steps are a guess, like the weights above, and the gate that settles
-/// them is a question to a person rather than a measurement (§16 Bước 8).
+/// them is a question to a person rather than a measurement.
 pub fn room_for(days: i64) -> Option<usize> {
     match days {
         // A month or less is the working view: everything, including tasks.

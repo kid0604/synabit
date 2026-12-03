@@ -3,7 +3,7 @@
 //! What is left of "a year in your own words" after it became a question:
 //! `events when:this-year | explode sentences | ask 15`. The reading of the
 //! year moved into the language — `explode` gathers the sentences, the consent
-//! layer drops what is sealed or hushed before any of them are read, and
+//! layer drops what is hushed before any of them are read, and
 //! `pipeline::keeping_picked` carries the three rules this module learnt
 //! first: a number nobody offered is dropped, the same number twice is one
 //! row, and they come back in the order they were offered.
@@ -16,7 +16,7 @@
 
 use serde_json::Value;
 
-/// How many sentences a year is made of. §7.6 says ten to fifteen.
+/// How many sentences a year is made of: ten to fifteen.
 /// The same asking, for any numbered list of a person's own lines.
 ///
 /// `| ask n` in the query language reaches this (`commands::nexus`), so there

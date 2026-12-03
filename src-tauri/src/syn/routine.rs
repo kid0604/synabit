@@ -3,12 +3,16 @@
 //! # What this is and is not
 //!
 //! A routine is a question the person has asked Syn to ask itself on a
-//! schedule — "every weekday at 7:30, tell me what today holds". It is written
-//! by the person, in their words, on a screen that shows exactly when it will
-//! run. **Syn never creates, changes or enables a routine.** An assistant that
-//! schedules its own work has started deciding what to spend the person's
-//! attention, money and data on, and that is not a line this app crosses by
-//! degrees.
+//! schedule — "every weekday at 7:30, tell me what today holds" — or when a
+//! connector's mirror brings in something new (`on_new`). It is the person's,
+//! in their words: written on a screen that shows exactly when it will run, or
+//! drafted by Syn from what they asked in a conversation (`routine_draft`,
+//! below), switched off and agreed to on no computer. **Syn never turns a
+//! routine on**, and nothing it can call does: the person does, from the card
+//! or the screen, and a routine runs only on a computer that agreed to it as
+//! it now is (`due_here`). An assistant that schedules its own work has
+//! started deciding what to spend the person's attention, money and data on,
+//! and that is not a line this app crosses by degrees.
 //!
 //! `syn::notice` is the other kind of initiative, and the first: noticing a
 //! fact arithmetic can see, with no model and no permissions. A routine is the

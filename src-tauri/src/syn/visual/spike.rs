@@ -1,8 +1,8 @@
-//! Bước 0's proof: a page that tries every way out of the visual frame, and a
+//! The proof that the frame holds: a page that tries every way out of the visual frame, and a
 //! command that counts the times one of them reached Rust.
 //!
-//! Debug builds only. Run it from Syn's settings with developer mode on; the
-//! results go into appendix A of `docs/syn-visuals-plan-2026-10-26.md`.
+//! Debug builds only. Run it from Syn's settings with developer mode on, or
+//! unattended; how, and what it found, is `docs/syn/visuals.md` §12.
 //!
 //! The page cannot know whether an IPC message it sent was handled — a message
 //! with the wrong invoke key is dropped without an answer, like one that never
@@ -71,8 +71,8 @@ pub fn visual_spike_report(report: serde_json::Value) -> Result<String, String> 
 }
 
 /// A visual kept in the vault that is open, through `store::save` like one
-/// Syn draws: the kit page. For Bước 0's third part, which shows it with the
-/// chat's own `SynVisual`. Returns the vault and the visual's id.
+/// Syn draws: the kit page. For the attack page's `chat` part, which shows it
+/// with the chat's own `SynVisual`. Returns the vault and the visual's id.
 #[tauri::command]
 pub fn visual_spike_keep(app: tauri::AppHandle, db: tauri::State<'_, crate::db::DbState>) -> Result<(String, String), String> {
     let open = crate::app_shell::vault::global().current().ok_or("no vault is open")?;

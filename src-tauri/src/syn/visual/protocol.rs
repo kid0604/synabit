@@ -13,10 +13,11 @@
 //! - `/kit.js`, `/kit.css` — the bridge and the colours every visual is given.
 //!   See `assets`.
 //! - `/lib/…` — the libraries shipped with the app, desktop builds only.
-//! - `/v/<id>` — a visual Syn drew, once they are kept (PR 3 of the plan).
+//! - `/v/<id>` — a visual Syn drew and kept (`store`).
 //! - `/draft/<token>` — a visual about to be kept, drawn in a hidden frame so
 //!   its lint can be read first (`look`).
-//! - `/spike/…` — Bước 0's pages, debug builds only.
+//! - `/spike/…` — the attack and kit pages, debug builds only (`spike`;
+//!   `docs/syn/visuals.md` §12).
 
 use std::borrow::Cow;
 use tauri::http::{header, Method, Request, Response, StatusCode};
@@ -33,7 +34,8 @@ pub const SCHEME: &str = "synvisual";
 ///   an image or a CSS `url()` pointed elsewhere is a request too.
 /// - This origin is named, not only `'self'`: in a frame sandboxed to an
 ///   opaque origin, WebKit matched `'self'` to nothing, and `/kit.js` never
-///   ran — naming it was the whole fix (Bước 0 on macOS 26, 2026-10-27).
+///   ran — naming it was the whole fix (the attack page on macOS 26,
+///   2026-10-27; `docs/syn/visuals.md` §5.3).
 ///   Both spellings, as the scheme is spelled on each platform.
 /// - No `'unsafe-eval'`: nothing the libraries a visual is given need it.
 /// - `frame-ancestors`: only the app's own page may show one — the browsing
@@ -52,7 +54,8 @@ frame-ancestors tauri://localhost http://tauri.localhost https://tauri.localhost
 
 /// [`CSP`] as a `<meta>` can carry it: everything but `frame-ancestors`,
 /// which a meta tag may not set. The header is the policy; this is for a
-/// WebView that drops a custom scheme's headers (the plan's §8, WebKitGTK).
+/// WebView that drops a custom scheme's headers (WebKitGTK is the one feared,
+/// not yet tried; `docs/syn/visuals.md` §5.3, §14).
 fn meta_csp() -> String {
     CSP.split(';').map(str::trim).filter(|d| !d.starts_with("frame-ancestors")).collect::<Vec<_>>().join("; ")
 }

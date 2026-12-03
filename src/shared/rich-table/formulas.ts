@@ -3,7 +3,7 @@
  *
  * The values are written, not only shown, so that the note read anywhere —
  * GitHub, Obsidian, by Syn, by the search index — has the right numbers in it
- * (`docs/rich-table-2026-10-05.md` §4.5). Written only where they differ from
+ * (`docs/features/rich-table.md` §5.1). Written only where they differ from
  * what the cell already holds: a table whose values are current comes back
  * as the very same object, and the note is not touched.
  *

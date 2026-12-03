@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Above the list when "Health" is chosen: what is wrong, how often, and the
- * breach check. Section 9.8 of `docs/safe-2026-09-28.md`.
+ * breach check. `docs/features/safe.md` §12.
  *
  * The breach check reaches the internet, so it only runs when the user turned
  * it on in settings and pressed the button — and even then five hex

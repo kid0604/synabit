@@ -1,16 +1,16 @@
 //! "Đừng nhắc": what the app is not allowed to bring up on its own.
 //!
-//! The design is §7.3 and §16 Bước 3 of `docs/timeline-2026-09-17.md`.
+//! The design is §14.1 of `docs/features/timeline.md`.
 //!
-//! # The difference from a seal
+//! # Narrower than hiding
 //!
-//! A seal ([`super::seal`]) says *nobody reads this* — not the assistant, not a
-//! count, not a list. Quiet says something much narrower and much more common:
-//! **the app does not raise it first**. A hushed person is still searched, still
+//! Quiet does not say *nobody reads this* — not the assistant, not a count,
+//! not a list. It says something much narrower and much more common: **the
+//! app does not raise it first**. A hushed person is still searched, still
 //! opened, still drawn on the graph. What stops is the app tapping the person on
 //! the shoulder about them.
 //!
-//! That is the line §7.3 draws for the dead, and it is the only line that makes
+//! That is the line drawn for the dead, and it is the only line that makes
 //! sense there. Someone who lost their father does not want the app hiding him;
 //! they want it to stop wishing him a happy birthday.
 //!
@@ -18,24 +18,27 @@
 //!
 //! - **By hand**, a file each: a person, one event, or a stretch of time.
 //! - **On its own**, for anyone with a `died_on`. Nobody has to declare it, and
-//!   nobody can forget to. §7.3 says *by default*, and a default that waits to
-//!   be switched on is not a default.
-//! - **By dismissing**, because §16 Bước 3 asks that anything the app offers be
-//!   refusable in one action and that the refusal be remembered. A dismissal is
-//!   an ordinary hush with an expiry the feature chooses — a year for §7.1, a few
-//!   months for §7.2.
+//!   nobody can forget to. It is quiet *by default*, and a default that waits
+//!   to be switched on is not a default.
+//! - **By dismissing**, because anything the app offers should be refusable in
+//!   one action and the refusal remembered. A dismissal is an ordinary hush
+//!   with an expiry the feature chooses — a year for "on this day" (§14.2), a
+//!   few months for a silence (§14.3).
+//!
+//! By hand and by dismissing both write through [`write_hush`], and today only
+//! tests call it: no command makes or lifts a hush (§17). Reading them is
+//! wired: [`current`], [`allow`], and `VaultWords` in `commands::nexus`.
 //!
 //! # Why a file each, not one `quiet.json`
 //!
-//! The plan said one file. One file is wrong, and it is wrong in the direction
+//! One file would be wrong, and wrong in the direction
 //! that costs the most. Sync settles a JSON document whole, by
 //! `metadata.updated_at`: two devices that hush two different people in the same
 //! stretch of time produce two whole documents, and one of them wins entirely.
 //! The losing hush does not come back — the app simply starts talking about
 //! someone the person told it to leave alone. For a feature whose entire job is
 //! to honour a refusal, losing a refusal is not a rough edge, it is the failure.
-//! A file each cannot collide, which is why [`super::seal`] is built that way
-//! too.
+//! A file each cannot collide.
 //!
 //! # Why an event is keyed by its note and its day
 //!
@@ -81,10 +84,10 @@ pub enum Subject {
     ///
     /// A hash rather than the sentence itself, and not to hide anything — the
     /// text is the person's own, in their own vault. It is because a hush file
-    /// outlives the note: keep the words here and sealing that note later
-    /// would leave a copy of its sentence sitting in `Timeline/quiet`, outside
-    /// everything the seal covers. A decision file records a decision, not a
-    /// second copy of the diary.
+    /// outlives the note: keep the words here and deleting or locking that note
+    /// later would leave a copy of its sentence sitting in `Timeline/quiet`,
+    /// outside everything that protects the note. A decision file records a
+    /// decision, not a second copy of the diary.
     Line { node: String, line: String },
 }
 
@@ -120,7 +123,7 @@ pub struct Quiet {
     /// `(note, line id)` pairs hushed by hand.
     lines: HashSet<(String, String)>,
     periods: Vec<(String, String)>,
-    /// Paths and identities of people with a `died_on`. §7.3.
+    /// Paths and identities of people with a `died_on`. §14.1.
     dead: HashSet<String>,
 }
 
@@ -213,12 +216,12 @@ impl Nudge {
     }
 }
 
-/// A nudge that has been through both consent gates.
+/// A nudge that has been through [`allow`].
 ///
 /// The inner value is private and there is no other constructor, so a feature
-/// cannot hand the screen something that skipped the check — §16 Bước 3 asks
-/// that the gate be tested on the road the real feature takes, and the cheapest
-/// way to keep that true is to leave no other road.
+/// cannot hand the screen something that skipped the check. The gate has to be
+/// tested on the road the real feature takes, and the cheapest way to keep
+/// that true is to leave no other road.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Offered(Nudge);
 
@@ -351,7 +354,7 @@ pub(crate) fn compute(hushes: Vec<Hush>, people: &[QuietNode], today: &str) -> Q
         }
     }
 
-    // §7.3. Not a hush anyone made, so it is kept apart from the list and
+    // §14.1. Not a hush anyone made, so it is kept apart from the list and
     // cannot be lifted by undoing one.
     for person in people.iter().filter(|p| p.node_type == "person") {
         let died = person.properties.get("died_on").and_then(Value::as_str).unwrap_or("").trim();
@@ -629,7 +632,7 @@ mod tests {
         assert!(!quiet.hushes_day("2019-06-01"));
     }
 
-    /// §16 Bước 3's gate, on the road the real feature takes: nothing else can
+    /// The gate of §14.1, on the road the real feature takes: nothing else can
     /// build an [`Offered`].
     #[test]
     fn a_hushed_and_a_dead_person_reach_no_reminder() {

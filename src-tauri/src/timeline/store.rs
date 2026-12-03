@@ -3,10 +3,10 @@
 //! # Why a file of its own
 //!
 //! `vault_cache.db` is treated as rebuildable, and it already holds things
-//! that are not (§4.7 of `docs/timeline-2026-09-17.md`). The timeline is kept
+//! that are not (§1.2 of `docs/features/timeline.md`). The timeline is kept
 //! apart so that losing the cache does not lose it, and losing it costs only
-//! a re-read of the cache: every item in this nhát is derived, so rebuilding
-//! is parsing, never a model call.
+//! a re-read of the vault: every row comes from fields, moment files or month
+//! files, so rebuilding is parsing, never a model call.
 //!
 //! # Catching up without hooks
 //!
@@ -39,7 +39,7 @@ pub const FILE_NAME: &str = "timeline.db";
 /// device derives its timeline again on the next launch.
 ///
 /// 6: `title` là tên của sự kiện chứ không phải tên node, `label` biến mất,
-/// `sealed` và `related_id` bị bỏ, và gộp khớp theo chồng lấn (§16 Bước 1).
+/// `sealed` và `related_id` bị bỏ, và gộp khớp theo chồng lấn (§4.5).
 ///
 /// 5: the event model settled — links for everyone an event names, a size, the
 /// free-form part, and folding as a mark rather than a deletion. A device that
@@ -61,7 +61,7 @@ pub struct Event {
     pub kind: String,
     pub node_id: String,
     pub node_type: String,
-    /// Tên của **sự kiện** — thứ duy nhất hiện trên dải (§4.3).
+    /// Tên của **sự kiện** — thứ duy nhất hiện trên dải (§4.2).
     pub title: String,
     /// Tên của node đã sinh ra nó, khi hai cái khác nhau.
     pub node_title: String,
@@ -218,7 +218,7 @@ impl TimelineStore {
 
         // `timeline_items` became `events` when the unit of the timeline became
         // a thing that happened rather than a node carrying a date
-        // (`docs/timeline-2026-09-17.md` §13). This runs before the CREATE below:
+        // (`docs/features/timeline.md` §4.5). This runs before the CREATE below:
         // the other order would make an empty `events` beside the full old
         // table, and every row anybody had would be stranded in it.
         let table = |name: &str| {
@@ -342,7 +342,7 @@ impl TimelineStore {
             }
         }
 
-        // §4.9: `sealed` chưa từng được ai ghi, `related_id` đã được `event_links`
+        // §4.5: `sealed` chưa từng được ai ghi, `related_id` đã được `event_links`
         // thay. Bỏ khỏi cả những máy đã lỡ có chúng.
         // Hàng của bản cũ giữ tên sự kiện ở `label`, còn `title` là tên node.
         // Chuyển sang trước khi bỏ cột, nếu không thì một moment đã duyệt —
@@ -373,7 +373,7 @@ impl TimelineStore {
         conn.execute_batch("DROP INDEX IF EXISTS idx_events_rel;").ok();
 
         // A worldline is worked out when asked now, not kept — the stored one
-        // could not pass through the seal filter. See `timeline::presence`.
+        // went stale. See `timeline::presence`.
         conn.execute_batch("DROP TABLE IF EXISTS object_presence;").ok();
 
         // Indexes follow a renamed table but keep their old names.
@@ -532,7 +532,7 @@ impl TimelineStore {
     /// What overlaps `span`, up to `today`, most precisely known first.
     ///
     /// The question is cut off at today, because the timeline is history and a
-    /// plan is not (§4.4). So asking about next year finds nothing, not even
+    /// plan is not (§1.4). So asking about next year finds nothing, not even
     /// the job held now, whose span runs on to `open_end`; asking about this
     /// year finds that job, because it is still going.
     pub fn query(&self, span: Span, today: NaiveDate) -> AppResult<Vec<Event>> {
@@ -589,12 +589,12 @@ impl TimelineStore {
     /// What happened on this month and day, in years before this one.
     ///
     /// Only the day a thing *started*, and only when that day is exactly
-    /// known. Two rules, both of which §7.1 needs:
+    /// known. Two rules, both of which §14.2 needs:
     ///
     /// - A stretch of time has no anniversary. `2009-01-01 → 2009-12-31` means
     ///   "some time in 2009", and offering it every first of January would be
     ///   the app inventing a date the person never wrote.
-    /// - Matching the start alone is also what keeps §7.1's "never twice in one
+    /// - Matching the start alone is also what keeps §14.2's "never twice in one
     ///   year" true without remembering anything: a thing has exactly one
     ///   anniversary, so it gets exactly one chance a year. A rule that holds by
     ///   arithmetic cannot drift out of step with a record of what was shown.
@@ -609,7 +609,7 @@ impl TimelineStore {
     /// Every day each person was there, in order, one row per day.
     ///
     /// Only `with` — being the subject of an event is not the same as being at
-    /// it, and a rhythm of meeting is what §7.2 measures. A day on which
+    /// it, and a rhythm of meeting is what §14.3 measures. A day on which
     /// somebody appears twice counts once: two notes about one dinner is one
     /// evening, and counting it twice would make the rhythm look busier than
     /// the life was.
@@ -666,7 +666,7 @@ impl TimelineStore {
 
     /// Every row of the index, folded ones included, as one canonical line
     /// each — the shape of the whole timeline, for proving a refactor changed
-    /// nothing (§16 Bước 9's gate).
+    /// nothing (§4.4).
     pub fn snapshot_lines(&self) -> AppResult<Vec<String>> {
         let mut stmt = self
             .conn
@@ -849,8 +849,8 @@ pub fn node_for(cache: &DbBridge, name: &str) -> Option<String> {
 /// The names an event's links go by in one role, ready to show.
 ///
 /// An id nothing is known about answers for itself: a place that is only the
-/// words somebody typed is already its own name (§4.2, and §14 question 4 —
-/// free text first, a node when it earns one).
+/// words somebody typed is already its own name (§5.3 — free text first, a
+/// node when it earns one).
 pub fn named(links: &[EventLink], role: &str, names: &HashMap<String, String>) -> Vec<String> {
     links
         .iter()
@@ -1388,7 +1388,7 @@ mod tests {
         // Hàng này của bản cũ không có tên node nào để lui về: nó viết tên sự
         // kiện vào `label` và để `title` trống.
         assert_eq!(kept[0].node_title, "");
-        // Cột `related_id` của bản cũ bị bỏ cùng lược đồ (§4.9). Không mất ai:
+        // Cột `related_id` của bản cũ bị bỏ cùng lược đồ (§4.5). Không mất ai:
         // một moment đã duyệt được nạp lại từ file duyệt trong vault, và lần
         // nạp đó ghi đủ link cho mọi người nó nhắc tới — chứ không phải một.
         assert_eq!(kept[0].magnitude, 0.0, "an old row has no size until it is written again");
@@ -1495,7 +1495,7 @@ mod tests {
         );
     }
 
-    /// The same gate, on a real vault instead of a fixture. §13.
+    /// The same gate, on a real vault instead of a fixture (§16).
     ///
     /// ```text
     /// SYNABIT_CACHE=/tmp/copy/vault_cache.db \
@@ -1553,7 +1553,7 @@ mod tests {
         assert!(lost.is_empty(), "{} days left the strip: {lost:?}", lost.len());
     }
 
-    /// The gate for Bước 5. Meeting somebody twenty times through a year puts
+    /// The gate for worldlines (§7.3). Meeting somebody twenty times through a year puts
     /// that year in both their worldlines — and somebody nothing mentions gets
     /// no worldline at all, rather than an empty or a guessed one.
     #[test]
@@ -1671,7 +1671,7 @@ mod tests {
 
     /// Một chuyến đi ba ngày nhận ảnh của cả ba ngày. Gộp phải khớp theo
     /// **chồng lấn**, không phải theo ngày bằng nhau — nếu không thì đúng cái
-    /// ví dụ mở đầu tài liệu (§1) vẫn hỏng: 50 tấm ảnh của một chuyến đi.
+    /// ví dụ ở §5.3 vẫn hỏng: 50 tấm ảnh của một chuyến đi.
     #[test]
     fn a_trip_takes_the_pictures_of_every_day_it_covers() {
         let db = DbBridge::new_in_memory_full().unwrap();
@@ -1763,8 +1763,8 @@ mod tests {
         );
     }
 
-    /// §4.9: hai cột không còn nghĩa. `sealed` chưa từng được ai ghi — phong ấn
-    /// là quyết định của người, áp lúc đọc, từ vault (§4.7). `related_id` chỉ
+    /// §4.5: hai cột không còn nghĩa. `sealed` chưa từng được ai ghi, và phong
+    /// ấn không còn trong app. `related_id` chỉ
     /// giữ được một cái tên, và `event_links` đã thay nó.
     #[test]
     fn the_columns_that_stopped_meaning_anything_are_gone() {
@@ -1782,7 +1782,7 @@ mod tests {
         }
     }
 
-    /// §4.3: `title` là tên của **sự kiện** — thứ duy nhất hiện trên dải. Trước
+    /// §4.2: `title` là tên của **sự kiện** — thứ duy nhất hiện trên dải. Trước
     /// đây nó là tên của node, còn tên sự kiện nằm ở `label` và chỉ 8/245 hàng
     /// có, nên phần lớn dải hiện tên node.
     #[test]

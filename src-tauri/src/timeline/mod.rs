@@ -1,28 +1,28 @@
 //! Tua lại, tier 3: every dated thing the vault already says, in one place.
 //!
-//! The design is `docs/timeline-2026-09-17.md`. These are the items
-//! read straight out of fields that hold dates (§4.8.1), with no model and no
-//! guessing, kept in `timeline.db` beside the vault cache (§4.7).
+//! The design is `docs/features/timeline.md` (module map in §1.3). These are
+//! the items read straight out of fields that hold dates (§5.1), with no model
+//! and no guessing, kept in `timeline.db` beside the vault cache (§1.2).
 //!
 //! - [`when`] reads a date to the precision anybody knows it.
 //! - [`derive`] turns one node into the items it implies.
 //! - [`store`] keeps them, catches up with the cache, and answers "what
 //!   happened then".
 //! - [`extract`] is tier 1: what a model reads out of the person's own
-//!   words, kept as proposals until the person accepts them (Nhát E).
-//! - [`reflect`] is decisions and looking back on them (Nhát F).
+//!   words, kept as proposals until the person accepts them (§9).
+//! - [`reflect`] is decisions and looking back on them (§14.4).
 //! - [`fold`] turns a day's note into the box its events came in, and its
 //!   pictures into evidence of them.
 //! - [`presence`] is when an object was around, read off the events that
 //!   name it: a worldline rather than a dated edge.
 //! - [`magnitude`] is how big an event was, read from its core alone
-//!   (`docs/timeline-2026-09-17.md` §4.8).
+//!   (`docs/features/timeline.md` §7.2).
 //! - [`media`] is transcripts and captions that stand in for recordings and
-//!   pictures, and pictures grouped into moments (Nhát G).
+//!   pictures, and pictures grouped into moments (§12).
 //!
-//! Nothing here writes to the vault. `Timeline/` is reserved for the tier-1
-//! results later nhát will write there, and is kept out of the node index
-//! from now on so those files never become notes.
+//! `Timeline/` holds the timeline's own files (month files, reviews,
+//! corrections, hushes, the ledger; §2), and is kept out of the node index so
+//! those files never become notes.
 
 pub mod asked;
 pub mod blocks;

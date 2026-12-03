@@ -4,7 +4,7 @@
 //! while, then they are not, and perhaps they come back. The same is true of a
 //! place, a system, a company. Those stretches are worked out from the events
 //! that name the object rather than declared anywhere, which is the whole
-//! point of `docs/timeline-2026-09-17.md` §9: a relationship stops being a
+//! point of `docs/features/timeline.md` §7.3: a relationship stops being a
 //! special kind of edge carrying dates and becomes **the shape of two
 //! worldlines running close together for a while**.
 //!
@@ -23,11 +23,10 @@
 //! # Worked out when asked, not kept
 //!
 //! There is no table. A stretch is computed from the events that name the
-//! object, at the moment somebody asks — which is the only way it can pass
-//! through the same seal filter as everything else. Kept in a table it went
-//! stale, and worse: sealing is applied when the timeline is *read*, from the
-//! vault, so a stored stretch had no way to know that half the events it was
-//! built from are not to be shown.
+//! object, at the moment somebody asks, through the same read
+//! (`TimelineStore::about`) everything else uses. Kept in a table (the old
+//! `object_presence`, dropped; §4.5) it went stale: a stored stretch had no
+//! way to know that events it was built from had since changed or gone.
 //!
 //! # The gap
 //!
@@ -72,7 +71,7 @@ pub fn merge(spans: &[(&str, &str)], today: NaiveDate) -> Vec<Presence> {
         .filter_map(|(from, to)| {
             let from = day(from)?;
             // A date still to come is a plan, and the timeline is history
-            // (§4.4 of the older doc). Nobody was anywhere in 2027 yet.
+            // (`docs/features/timeline.md` §1.4). Nobody was anywhere in 2027 yet.
             if from > today {
                 return None;
             }

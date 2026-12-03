@@ -65,7 +65,7 @@ test('every check has a page that has its fault', () => {
 
 /**
  * The example in each pattern's guide (`guides/patterns/*.md`) is what a model
- * copies (plan 2026-10-28, §2.1): it must have nothing the lint finds, and
+ * copies (`docs/syn/visuals.md` §3.1): it must have nothing the lint finds, and
  * every claim it makes with `synabit.expect` must hold.
  */
 const PATTERNS = join(HERE, '../../src-tauri/src/syn/visual/guides/patterns');

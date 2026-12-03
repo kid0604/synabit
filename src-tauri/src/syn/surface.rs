@@ -28,7 +28,7 @@
 //! an address or a password to connect something, which is never done in a
 //! chat.
 //!
-//! See `docs/syn-over-telegram-2026-09-13.md`, §4.4.
+//! See `docs/syn/telegram.md` §6.3.
 
 use serde::{Deserialize, Serialize};
 
@@ -86,9 +86,9 @@ impl Surface {
     /// nothing claims — passes in the app, where it has always gone on to fail
     /// as an unknown tool. Anywhere else nothing unclassified goes at all.
     pub fn offers(self, tool: &str, capability: Option<&Capability>) -> bool {
-        // Connectors (Phase F): a server's tool asks permission, and only the app has
-        // somebody there to answer. By name as well as by capability, so a
-        // tool a server misdescribed is still kept in the app. See `syn::connector`.
+        // Connectors: a server's tool asks permission, and only the app and the
+        // phone have somebody there to answer. By name as well as by capability,
+        // so a tool a server misdescribed still gets this rule. See `syn::connector`.
         //
         // A routine may *read* one: "every morning, pull my Todoist and sum it
         // up" is most of why routines are wanted. Only a read, and only with

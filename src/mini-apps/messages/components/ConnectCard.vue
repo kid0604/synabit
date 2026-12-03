@@ -23,7 +23,7 @@ import {
  * Connect keeps the key, approves the connector on this device and tries it.
  * What it tried is said in plain words; what failed points at the field to
  * fix, and the card stays. Everything technical is decided, not asked. See
- * `docs/syn-connectors-simple-2026-10-12.md`.
+ * `docs/syn/connectors.md` §12.
  *
  * Every word comes from the declaration as Rust read it from the vault, or
  * from the locale — never from a model's message.

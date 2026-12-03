@@ -1,28 +1,30 @@
 //! What the query grammar answers today, written down so a change has to own
 //! up to itself.
 //!
-//! The plan is §15.1 of `docs/query-grammar-2026-09-20.md`.
+//! The gate is §9 of `docs/query-grammar.md`.
 //!
 //! # Why a golden file and not more unit tests
 //!
-//! §16 Bước 9 of the Timeline document did this and it earned its keep: a
+//! The timeline did this when `kind` stopped deciding behaviour
+//! (`docs/timeline-2026-09-17.md` §16 Bước 9, retired;
+//! `git show 75e4989b:docs/timeline-2026-09-17.md`) and it earned its keep: a
 //! 1,307-line snapshot of the index caught a regression that 2,340 unit tests
 //! did not — 302 pictures quietly changing which event they belonged to. The
 //! tests all passed because each one asked about the thing it was written for,
 //! and nobody had written one about that.
 //!
-//! The grammar is about to be rebuilt from a flat struct into a tree, over
-//! several steps, and every step has the same danger: a query that used to
-//! mean one thing quietly meaning another. So this records what every shape of
-//! question answers **now**, against one fixed vault. A step that changes a
-//! line has to change the line here too, in the same commit, which makes the
+//! The grammar was rebuilt from a flat struct into a tree over several steps,
+//! and every step had the same danger: a query that used to mean one thing
+//! quietly meaning another. So this records what every shape of question
+//! answers **now**, against one fixed vault. A change that changes a line has
+//! to change the line here too, in the same commit, which makes the
 //! change visible in review instead of invisible in production.
 //!
 //! # It records refusals as well as answers
 //!
-//! Half of what is wrong with the grammar today is that it answers a different
-//! question instead of refusing (§9). Those lines are in here as they stand —
-//! wrong — so that fixing them shows up as a diff rather than as silence.
+//! Where the grammar answers a different question instead of refusing (§6),
+//! those lines are in here as they stand — wrong — so that fixing them shows
+//! up as a diff rather than as silence.
 
 #![cfg(test)]
 
@@ -130,7 +132,7 @@ const ASKED: &[&str] = &[
     "is:task sort:title",
     "is:task columns:title,priority",
     "is:task limit:1",
-    // ── naming the table (§4) ──
+    // ── naming the table (§2) ──
     "nodes",
     "events",
     "events limit:5",
@@ -156,7 +158,7 @@ const ASKED: &[&str] = &[
     "when:2019 columns:when,title,who",
     "when:2016..2026 gặp",
     "when:2016..2026 -gặp",
-    // ── §3: either, not-this, and brackets ──
+    // ── §3.6: either, not-this, and brackets ──
     "#gia-đình OR #công-việc",
     "is:task OR is:book",
     "báo OR văn",
@@ -185,7 +187,7 @@ const ASKED: &[&str] = &[
     "#gia-đình OR",
     "#gia-đình)",
     "#gia-đình OR )",
-    // ── §7: the pipeline ──
+    // ── §4: the pipeline ──
     "events when:2016..2026 | stats count by month",
     "events when:2016..2026 | stats count by year",
     "events when:2016..2026 | stats count by shape",
@@ -203,7 +205,7 @@ const ASKED: &[&str] = &[
     "events when:2016..2026 | stats",
     "events when:2016..2026 | wibble",
     "events when:2016..2026 | head abc",
-    // ── §5.3 of the lens design: the panels, written as questions ──
+    // ── the old panels, written as questions (`docs/features/timeline.md` §14.3) ──
     // The gate for this step. Each of these is a hand-written panel today.
     "events when:same-day-as(2019-11-05)",
     "events when:same-day-as(2019-11-05) shape:occasion",
@@ -223,7 +225,7 @@ const ASKED: &[&str] = &[
     "events columns:when,title | seq gaps by who",
     "events columns:when,who | seq wibble by who",
     "events columns:when,who | seq gaps by who | where quiet ~ longest",
-    // ── §7: the one stage that spends money, and the wall in front of it ──
+    // ── §4.7: the one stage that spends money, and the wall in front of it ──
     // The gate has no vault to read words from and no model to ask, so every
     // one of these is a refusal — which is the point: this is the shape of a
     // saved lens being opened.
@@ -236,7 +238,7 @@ const ASKED: &[&str] = &[
     "is:note | ask 1",
     "is:note | explode sentences | ask",
     "is:note | explode wibble",
-    // ── §9: what answers a different question today ──
+    // ── §6: what answers a different question today ──
     "date:today",
     "date:2026-06",
     "is:note date:2026-06",
@@ -249,7 +251,7 @@ const ASKED: &[&str] = &[
     "-when:2019",
     "sort:tiêu_đề",
     "columns:tiêu_đề",
-    // ── §11: the words that were renamed ──
+    // ── §5.1: the words that were renamed ──
     "where:\"Hà Nội\"",
     "magnitude:>2",
     "notes when:2019",

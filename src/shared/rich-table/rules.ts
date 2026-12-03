@@ -1,5 +1,5 @@
 /**
- * Colouring rules (design §7.5): a row or its cells tinted when a condition
+ * Colouring rules (`docs/features/rich-table.md` §6.5): a row or its cells tinted when a condition
  * holds, or a number column shaded from low to high. The first rule to colour
  * a row — or a cell — wins, as in a spreadsheet's conditional formatting.
  *

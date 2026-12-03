@@ -11,7 +11,7 @@
 //!
 //! # Who is offered them
 //!
-//! Only where everything holds (plan §7): a model that draws
+//! Only where everything holds (`docs/syn/visuals.md` §2.3): a model that draws
 //! (`Capability::visuals`), the person's `visuals` setting on, a desktop, a
 //! run asked in the app — not Telegram, not a routine — and not a helper.
 //! [`offered`] is the one place that says so; the engine leaves both tools out
@@ -50,7 +50,8 @@ const SIMULATION: &str = include_str!("guides/simulation.md");
 
 /// One part per pattern, in the order of [`store::PATTERNS`]: what a visual of
 /// that pattern must have, and one written by hand to copy from. A model
-/// copies an example more closely than it follows a rule (plan §2.1).
+/// copies an example more closely than it follows a rule (`docs/syn/visuals.md`
+/// §3.1).
 const PATTERN_GUIDES: [&str; 6] = [
     include_str!("guides/patterns/step.md"),
     include_str!("guides/patterns/compare.md"),
@@ -473,8 +474,8 @@ mod tests {
         assert!(!tried.read("areas") && !tried.read("poster"));
     }
 
-    /// The brief is the visual's design, said before drawing (plan
-    /// 2026-10-28, §2.1): a point that is not the topic, and a pattern whose
+    /// The brief is the visual's design, said before drawing
+    /// (`docs/syn/visuals.md` §3.2): a point that is not the topic, and a pattern whose
     /// guide was read.
     #[tokio::test]
     async fn a_visual_is_kept_only_with_a_brief_and_its_pattern_read() {
@@ -648,7 +649,7 @@ mod tests {
         look::Problem { check: check.into(), detail: format!("{check} found") }
     }
 
-    /// PR Q4: what the lint finds goes back to the model while it has tries
+    /// The self-check (`docs/syn/visuals.md` §8.2): what the lint finds goes back to the model while it has tries
     /// left; what breaks a visual is never kept; what only mars it is kept on
     /// the last try, with what remains said. What it reports is in the answer.
     #[tokio::test]

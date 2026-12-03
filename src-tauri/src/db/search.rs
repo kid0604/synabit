@@ -372,8 +372,8 @@ impl DbBridge {
         // cannot ask that."
         //
         // Named rather than lumped together, because the right move differs:
-        // a timeline word belongs in the query bar, and a pipeline belongs
-        // there too.
+        // a timeline word has an answer on the Timeline tab, and a pipeline
+        // has nowhere to go from the search box.
         if let Some(why) = parsed.refused.first() {
             return Err(AppError::Refused(why.clone()));
         }

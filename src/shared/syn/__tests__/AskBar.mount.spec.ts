@@ -3,7 +3,8 @@ import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
 import { i18n } from '../../../i18n';
 
 /**
- * The ask bar, mounted, around the two things the review found (§5: U2, U7):
+ * The ask bar, mounted, around the two things the 2026-09-26 review found (U2
+ * and U7 of its §5; `git show 75e4989b:docs/syn-agent-review-2026-09-26.md`):
  * closing it mid-answer, and Enter pressed while an input method is composing.
  */
 

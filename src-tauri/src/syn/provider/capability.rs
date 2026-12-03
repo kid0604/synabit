@@ -136,7 +136,7 @@ pub fn of(model: &str, hosted: bool) -> Capability {
 /// of a model: Gemini 2.0 Flash broke 29% of such pages and Flash-Lite 60%
 /// (arXiv 2604.09577). Nothing in this table — window, tools, thinking —
 /// predicts that, so the families that do it well are named, decided
-/// 2026-10-26 in `docs/syn-visuals-plan-2026-10-26.md` §7:
+/// 2026-10-26 (`docs/syn/visuals.md` §2.1):
 ///
 /// - Claude Opus and Sonnet in the new naming (4 on), Fable and Mythos;
 ///   not Haiku, nothing from 3.x.
@@ -397,7 +397,7 @@ mod tests {
         assert!(!of("gpt-unreleased", true).known);
     }
 
-    /// Who may draw: the families §7 of the visuals plan names, hosted only.
+    /// Who may draw: the families `docs/syn/visuals.md` §2.1 names, hosted only.
     #[test]
     fn only_the_named_families_draw_and_only_from_elsewhere() {
         for model in [

@@ -1,13 +1,14 @@
 /**
- * The query bar's chips — which are the text itself, sliced.
+ * A question's chips — which are the text itself, sliced.
  *
- * The design is `docs/nexus-lenses-2026-09-19.md` §6.1, and §10 of
- * `docs/query-grammar-2026-09-20.md` for what a chip is once the grammar has
- * brackets in it.
+ * The design is §7 of `docs/query-grammar.md`, including what a chip is once
+ * the grammar has brackets in it. No screen draws chips today: only `onSource`
+ * and `withRoomFor` are called (Nexus), and the rest is kept in step with the
+ * Rust reader by the gate of §9.
  *
  * # Why chips are not a model of their own
  *
- * The bar has to work both ways: edit the words and the chips follow; press a
+ * A chip bar has to work both ways: edit the words and the chips follow; press a
  * person on the graph and the words follow. The obvious build — parse the text
  * into a structure, draw chips from the structure, write the structure back out
  * — needs parsing and serialising to be exact inverses of each other, for ever,
@@ -32,7 +33,7 @@
  * Brackets are how somebody says otherwise, and then they get their chips
  * back: `(#a OR #b) with:khánh` is two.
  *
- * A stage is one chip for the same reason (§10). `| stats count by month` is
+ * A stage is one chip for the same reason (§7). `| stats count by month` is
  * four words that mean one thing; there is no half of it that means anything.
  *
  * # Three rules copied from the Rust side, deliberately
@@ -69,7 +70,7 @@ export interface Chip {
 export const SINGULAR = ['is', 'type', 'when', 'shape', 'size', 'status', 'sort', 'limit', 'date'];
 
 /**
- * The words that name a table, and only as the first of several (§4).
+ * The words that name a table, and only as the first of several (§2).
  *
  * `moments` is the timeline's name; `events` is the word it had until that
  * turned out to mean a calendar entry too, and is still read the same way
@@ -311,7 +312,7 @@ function stageChips(tokens: string[], pipe: number): Chip[] {
 /**
  * Whether running this question would spend money.
  *
- * §13.3: a saved lens can carry `| ask`, and opening it must not pay for a
+ * §4.7: a saved lens can carry `| ask`, and opening it must not pay for a
  * model call. The engine refuses that on the ordinary path and says what it
  * would have cost — but the screen has to know too, so the button that spends
  * can look like one and the button that does not can stay where it is.
@@ -424,7 +425,7 @@ function quoteIfNeeded(value: string): string {
  *
  * Two tabs over one search box need one thing: *this question, but about
  * events instead of nodes*. The source is the first word or it is not the
- * source (§4 of `docs/query-grammar-2026-09-20.md`), so this takes off the one
+ * source (§2 of `docs/query-grammar.md`), so this takes off the one
  * that is there and writes the one that is wanted.
  *
  * **The tab names the source, and it overrules what was typed.** Somebody who

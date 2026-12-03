@@ -1,4 +1,4 @@
-//! A visual looked at as drawn, before it is kept (plan 2026-10-28, §2.3, PR Q4).
+//! A visual looked at as drawn, before it is kept (`docs/syn/visuals.md` §8).
 //!
 //! `check` reads the HTML and knows what the frame refuses; it cannot know what
 //! the script draws. `synabit.lint` in the kit can: it runs in the page, after

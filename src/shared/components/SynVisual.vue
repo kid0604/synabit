@@ -7,11 +7,11 @@
  * `allow-same-origin`, forms, popups or top navigation — and the bridge to it
  * is `visualHost`. Everything around the frame is the app's: the label that
  * says Syn drew it, the buttons, the error line. Nothing the model wrote can
- * add to them (`docs/syn-the-conversation-2026-09-10.md` §2).
+ * add to them (`docs/syn/conversation.md` §2).
  *
  * The frame is put in the page only once it scrolls near. A phone, or a
  * vault with the `visuals` setting off, shows what the visual is — its title
- * and kind — rather than running it: visuals are a desktop thing (plan §7),
+ * and kind — rather than running it: visuals are a desktop thing (`docs/syn/visuals.md` §11),
  * and the setting is the person saying no model-written code runs here, in a
  * note kept before as much as in a new answer.
  */

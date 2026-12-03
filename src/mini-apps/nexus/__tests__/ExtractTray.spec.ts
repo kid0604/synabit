@@ -251,7 +251,8 @@ describe('ExtractTray', () => {
   });
 
   /// A change to a moment already kept: what it says now against what the
-  /// note says now, and the fields the person wrote left out of it (§15).
+  /// note says now, and the fields the person wrote left out of it
+  /// (`docs/features/timeline.md` §9.10).
   it('shows a change to a moment already kept, and what it would change', async () => {
     const change: Proposal = {
       ...proposal,

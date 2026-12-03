@@ -31,7 +31,7 @@ import { drawingCost, untangle } from './untangle';
  * crossings and bends than Syn's own layers, and joins a table's line to the
  * row it names; a layout that means something (two data centres side by
  * side, lanes, a sequence) it did not keep, and is not asked to
- * (docs/whiteboard-layout-elk-2026-11-13.md).
+ * (docs/features/whiteboard-layout.md §4.1).
  *
  * The mark is on every item, `data.layout = 'pending'`, and comes off them
  * all once the board is laid out — or found to be one this should not move:

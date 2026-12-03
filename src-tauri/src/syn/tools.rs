@@ -7424,8 +7424,9 @@ mod tests {
         // where forty sentences do. The prompt carries an index and this is the
         // only door to what the index names.
         //
-        // It is worth being uneasy about. `docs/adr-memory-shape-2026-09-04.md`
-        // records `recall` going uncalled across fifteen real runs, which is
+        // It is worth being uneasy about. The memory-shape ADR (retired;
+        // `git show 06113e49^:docs/adr-memory-shape-2026-09-04.md`) records
+        // `recall` going uncalled across fifteen real runs, which is
         // this exact shape failing. The difference is that memory had an
         // alternative and skills do not; the response is to measure whether
         // this one is called, not to assume it will be.

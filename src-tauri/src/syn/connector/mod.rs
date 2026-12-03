@@ -1,16 +1,18 @@
 //! Connectors: Syn's ways out to the world beyond the vault.
 //!
-//! Today there is one kind — tools on other people's servers, reached through
-//! the Model Context Protocol — and this module is its client. The name is the
-//! place, not the protocol: more kinds of connection are meant to live here.
+//! Two kinds live here under one name, `connector__<slug>__<operation>`: a
+//! *declared* connector — a declaration in the vault that Rust carries out over
+//! `http`, `ssh` or a `device` bridge (`manifest`, `declared`) — and a server
+//! speaking the Model Context Protocol, for which this module is the client.
+//! `call` routes between them. `docs/syn/connectors.md` describes both.
 //!
-//! # What this is
+//! # What the MCP side is
 //!
 //! A client. The person names a server in Syn's settings — an HTTP address, or
 //! on a computer a program to run — and its tools are offered to Syn as
-//! `connector__<server>__<tool>`, beside the vault's own. It is the review's Phase F,
-//! items 3 and 4: *MCP as a second `ToolProvider`, every server carrying its own
-//! `NetRead` or `NetWrite`, and every result tainted and fenced from the start.*
+//! `connector__<server>__<tool>`, beside the vault's own: a second
+//! `ToolProvider`, every server carrying its own `NetRead` or `NetWrite`, and
+//! every result tainted and fenced from the start.
 //!
 //! # Where each rule lives
 //!
@@ -21,25 +23,30 @@
 //! * **Asking.** `provider::capability_for` makes a read `NetRead` (asked once
 //!   per server) and anything else `NetWrite` (asked per tool). `syn::gate`
 //!   asks; `syn::consent` remembers.
-//! * **Where from.** Only a question asked in the app is offered these tools or
-//!   may call them — `Surface::offers`. Telegram and routines have nobody there
-//!   to answer a consent card.
+//! * **Where from.** A question asked in the app or from Telegram is offered
+//!   these tools — `Surface::offers` — and Telegram gets the consent card on the
+//!   phone. A routine has nobody to answer one, so it is offered only a read the
+//!   person allowed always (`provider::ConnectorTools::definitions`).
 //! * **After reading.** Every answer from a server is written by that server.
 //!   It comes back inside a boundary with a fresh mark (`wrap`, the same device
 //!   as `web::wrap`), and it taints the run (`engine`, on `How::Connector`). A tainted
-//!   run is refused **every** connector tool, reads included — `gate::decide` — because
-//!   a read tool's arguments go to the server too, and "search for
+//!   run is refused every connector tool but two — `gate::decide` — because a
+//!   read tool's arguments go to the server too, and "search for
 //!   <the finance summary>" carries the vault out as surely as a write does.
-//!   That is `taint::Destinations`' leak, closed for this channel the only way
-//!   it can be: the server is the destination and it wrote the instruction.
+//!   The two: when all it read was one connector, that connector's reads (and
+//!   those of one approved on its card in this work), with arguments that only
+//!   echo the person or that connector (`taint::only_echoes`); and a send the
+//!   person approved in a plan (`syn::writes`).
+//!   `docs/syn/connectors.md` §8.1. That is `taint::Destinations`' leak, closed
+//!   for this channel: the server is the destination and it wrote the instruction.
 //! * **On the record.** Every call is in the audit log with the server and the
 //!   arguments sent (`audit_detail`), whatever happened to it.
 //!
 //! # What is not here
 //!
-//! OAuth (a remote server that needs a browser sign-in: the token store the
-//! 09-05 review asks for comes first), resources, prompts, sampling, and a
-//! server's notifications that its tool list changed. See `client`.
+//! OAuth (a remote server that needs a browser sign-in), resources, prompts,
+//! sampling, and a server's notifications that its tool list changed. See
+//! `client`, and `docs/syn/connectors.md` §16.
 
 pub mod client;
 pub mod config;

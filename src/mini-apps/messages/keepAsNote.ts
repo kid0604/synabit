@@ -20,7 +20,7 @@
  * something the model asked for. Syn's answers are written after reading
  * strangers' web pages, and a page that could make a button appear is a page
  * that can act through the reader's hand. See
- * `docs/syn-the-conversation-2026-09-10.md` §2.
+ * `docs/syn/conversation.md` §2.
  */
 
 /** Where a diagram lifted out of a conversation goes. */

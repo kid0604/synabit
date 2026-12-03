@@ -19,7 +19,7 @@ import { untangle } from './untangle';
  * the first stretch: the data-centre board Syn drew had 40 lines sharing an
  * end and 13,000 px of line drawn over line. MSAGL routes the lines together,
  * spreads the ends along the side and keeps parallel runs apart; on the same
- * board both came to nought (docs/whiteboard-layout-elk-2026-11-13.md).
+ * board both came to nought (docs/features/whiteboard-layout.md §5.2).
  *
  * The boxes stay where they are. Where things go on a board Syn drew is a
  * choice — sites side by side, lanes, steps in order — and a person's board

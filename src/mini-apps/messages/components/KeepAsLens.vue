@@ -2,14 +2,16 @@
 /**
  * The question the assistant wrote, offered back to the person.
  *
- * Step 7 of `docs/nexus-lenses-2026-09-19.md`, and §6.2's whole point: the
- * assistant **writes a query, it does not replace one.** Asking in words is a
+ * `docs/features/nexus.md` §8, and its whole point: the assistant **writes a
+ * query, it does not replace one.** Asking in words is a
  * third way into the same machine, not a second machine — so what it asked has
  * to be visible, and keepable.
  *
  * Without this the model's query was a thing that happened inside a tool call
  * and vanished. Somebody who cannot write `events | seq gaps by who` could
- * only ever ask for it again in words; now they ask once and keep it.
+ * only ever ask for it again in words; now they ask once and keep it. Kept is
+ * a `Lens/<uuid>.md` node; no screen opens a shelf of them yet (§5.2), so the
+ * button's "on the shelf" says more than the app does today.
  *
  * It is also the only teaching surface for the language that does not require
  * reading any documentation: you asked a question, here is how the machine

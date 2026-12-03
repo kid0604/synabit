@@ -126,8 +126,8 @@ pub(crate) fn settings_for(vault_path: &str) -> SynSettings {
 /// "Syn kể lại" for one person: a few sentences, each resting on a record.
 ///
 /// Every sentence the model writes without a record behind it is removed
-/// before this returns; see `syn::narrative`. Nothing is asked about a sealed
-/// person, and nothing sealed is put in front of the model.
+/// before this returns; see `syn::narrative`. A note locked with the app PIN
+/// is not put in front of the model (`docs/features/timeline.md` §13.3).
 #[tauri::command]
 pub async fn syn_narrate_person(
     app: tauri::AppHandle,

@@ -34,8 +34,9 @@
 //!
 //! Fourth time, same reason, and by now it is a measured position rather than a
 //! preference: `skill::repeated_chain`, `correction` and `tempo` all beat asking
-//! the model, and `docs/adr-rag-vs-agentic-2026-09-03.md` measured what asking a
-//! local model buys. Beyond cost there is a harder argument here — if something
+//! the model, and the RAG-vs-agentic ADR (retired;
+//! `git show 06113e49^:docs/adr-rag-vs-agentic-2026-09-03.md`) measured what
+//! asking a local model buys. Beyond cost there is a harder argument here — if something
 //! can only be noticed by asking a model, it is not certain enough to be worth
 //! making somebody look up from their work for.
 //!

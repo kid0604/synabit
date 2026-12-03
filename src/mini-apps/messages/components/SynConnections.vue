@@ -15,9 +15,9 @@ import SynConnectorSettings from './SynConnectorSettings.vue';
  * Settings → Connections: what Syn can reach, and stopping it.
  *
  * Connecting happens in the chat — "connect Syn to my calendar" — or here,
- * from the library, through the same connect card. Nothing on this screen
- * asks a technical question; MCP servers and pasted declarations are under
- * Advanced. See `docs/syn-connectors-simple-2026-10-12.md`.
+ * for a declaration already in the vault, through the same connect card.
+ * Nothing on this screen asks a technical question; MCP servers and pasted
+ * declarations are under Advanced. See `docs/syn/connectors.md` §14.
  */
 const props = defineProps<{ vaultPath: string }>();
 const { t } = useI18n();

@@ -14,7 +14,7 @@
  * The values live in the table, which every Markdown reader shows; only the
  * configuration lives in the comment, which every Markdown reader hides. A
  * comment that will not parse costs the configuration and never a value: the
- * table is then shown as it is and left alone. `docs/rich-table-2026-10-05.md` §4.
+ * table is then shown as it is and left alone. `docs/features/rich-table.md` §2.
  */
 import YAML from 'yaml';
 import {

@@ -1,6 +1,6 @@
 //! Safe's commands: a thin layer over `crate::safe`.
 //!
-//! Section 6.3 of `docs/safe-2026-09-28.md` is the rule these follow: **no
+//! `docs/features/safe.md` §7.1 is the rule these follow: **no
 //! command returns a list of values.** `safe_reveal` returns one value of one
 //! field because the user pressed the eye on that field; `safe_copy` returns
 //! none, because the copy happens here. Everything else carries titles,

@@ -58,7 +58,7 @@ impl Vault {
         handle.manage(crate::timeline::ledger::LedgerDb::in_memory());
         // `SYN_EVAL_TRIAL=1`: a visual is looked at in WebKit before it is
         // kept, as the app looks at it in a hidden frame. Without it, kept
-        // unlooked, as before PR Q4.
+        // unlooked, as before the self-check existed (`docs/syn/visuals.md` §8.3).
         if std::env::var("SYN_EVAL_TRIAL").is_ok_and(|v| v == "1") {
             let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("the repository").to_path_buf();
             handle.manage(crate::syn::visual::look::Looker::Script { repo });

@@ -1,5 +1,5 @@
 # A second implementation of the Safe format, written from
-# docs/safe-2026-09-28.md sections 4-5 rather than from src/safe, and checked
+# docs/features/safe.md sections 2-3 rather than from src/safe, and checked
 # against the vectors the Rust code froze. If both agree byte for byte, the
 # format is what the document says it is — not merely what the Rust does.
 #
@@ -26,14 +26,14 @@ kc = dk(C+"key check", auk); assert kc.hex() == v["key_check"], "key_check"
 for ctx, sub in v["subkeys_of_safe_key"].items():
     assert dk(ctx, h(i["safe_key"])).hex() == sub, ctx
 
-# keyset.safe (§5.2)
+# keyset.safe (§3.2)
 aad = (b"SFK1" + struct.pack("<HH", 1, 0) + h(i["safe_id"]) + struct.pack("<IQ", 1, 7) + bytes([1])
        + struct.pack("<II", i["kdf"]["m_kib"], i["kdf"]["t"]) + bytes([i["kdf"]["p"]]) + h(i["kdf_salt"]) + kc)
 assert len(aad) == 110
 ks = aad + h(i["wrap_nonce"]) + seal(h(i["safe_key"]), aad, h(i["wrap_nonce"]), dk(C+"wrap safe key", auk))
 assert ks.hex() == v["keyset_safe"], "keyset"
 
-# items/<id>.safe (§5.3, §5.5)
+# items/<id>.safe (§3.3, padding included)
 def item(tomb, pt):
     hdr = b"SFI1" + struct.pack("<HH", 1, 1 if tomb else 0) + h(i["safe_id"]) + h(i["item_id"]) + struct.pack("<QI", 3, 1) + bytes(4)
     kek = dk(C+"wrap item key", h(i["safe_key"]))

@@ -4,7 +4,8 @@ use crate::query::{Expr, Field, Query, Source, Term, Value};
 use crate::refusal::Refusal;
 
 /// Parsed representation of a user's search query.
-/// Handles syntax: `is:note`, `#tag`, `"exact phrase"`, `-exclude`, `in:title`, `status:done`, `date:today`
+/// Handles syntax: `is:note`, `#tag`, `"exact phrase"`, `-exclude`, `in:title`, `status:done`, `key:value`
+/// — a flat projection of the tree `query::parse` reads (`docs/query-grammar.md` §5.5).
 #[derive(Debug, Default)]
 pub struct ParsedQuery {
     /// FTS5 MATCH expression (tokenized terms + phrases)
@@ -61,7 +62,7 @@ pub struct ParsedQuery {
     /// caller resolves it against the vault before the query runs, because
     /// only the caller has the vault.
     pub with: Vec<String>,
-    /// `where:hanoi` — where it happened. Named `place` because `where` is
+    /// `place:hanoi` — where it happened. Named `place` because `where` is
     /// not a field name Rust will take.
     pub place: Vec<String>,
     /// `about:synabit` — what it was about: a project, a piece of work.
@@ -75,10 +76,10 @@ pub struct ParsedQuery {
     /// The flat shape has nowhere to put the stages themselves, and the one
     /// path still reading it cannot run them. Carrying the *fact* is enough to
     /// refuse, which is the whole difference between a search box that says
-    /// "ask that in the query bar" and one that answers a question nobody
-    /// asked.
+    /// it cannot ask that (`beyond_the_search_box`) and one that answers a
+    /// question nobody asked.
     pub has_pipeline: bool,
-    /// Which table the question named, if it named one (§4).
+    /// Which table the question named, if it named one (§2).
     ///
     /// `None` is not "nodes": it means nobody said, and then the words decide
     /// — see [`ParsedQuery::source_of`].
@@ -237,7 +238,8 @@ pub fn json_path_for(key: &str) -> Option<String> {
 /// - `-word`: exclude results containing this word
 /// - `in:title`: search only in title field
 /// - `status:done` / `status:todo` / `status:in-progress`: task status filter
-/// - `date:today` / `date:this-week` / `date:this-month`: date filter
+/// - `key:value`: a frontmatter filter; `date:2019-11-05` is one of these, and
+///   a span of days is `when:` (`docs/query-grammar.md` §3.2, §3.4)
 impl ParsedQuery {
     /// Whether this question is about the timeline rather than about nodes.
     ///
@@ -258,8 +260,8 @@ impl ParsedQuery {
     /// answerable of an *event*, so writing `with:` is already the act of
     /// saying which table to read.
     ///
-    /// §4 proposed defaulting to `notes` instead. That was written before this
-    /// code was read: it would turn every `with:khánh` anybody has ever typed
+    /// The first design of this grammar proposed defaulting to `notes` (now
+    /// `nodes`) instead. That was written before this code was read: it would turn every `with:khánh` anybody has ever typed
     /// into a refusal, and `when:` is the word the timeline is *made of*.
     /// Naming the source is worth having because it lets a question mean one
     /// thing when it uses words from both halves — not because guessing was
@@ -314,7 +316,7 @@ pub fn parse_query(raw: &str) -> ParsedQuery {
 impl ParsedQuery {
     /// The flat view of a question, for the callers that still want one.
     ///
-    /// §15.2 of `docs/query-grammar-2026-09-20.md`: the tree is the reading,
+    /// §5.5 of `docs/query-grammar.md`: the tree is the reading,
     /// this is a projection of it. Twelve files build or read `ParsedQuery`
     /// and one of them makes it by hand, so they move to the tree one at a
     /// time rather than all in one unreviewable commit.
@@ -322,9 +324,8 @@ impl ParsedQuery {
     /// The projection is only honest for a plain conjunction — sixteen flat
     /// fields can say "all of these" and nothing else. Anything the flat
     /// shape cannot hold is **refused in words** rather than dropped, which is
-    /// what makes step 3 safe to write: the day `OR` starts parsing, a caller
-    /// still on this view says so out loud instead of quietly answering a
-    /// smaller question.
+    /// what made it safe to start parsing `OR`: a caller still on this view
+    /// says so out loud instead of quietly answering a smaller question.
     pub fn of(query: Query) -> ParsedQuery {
         let mut pq = ParsedQuery {
             is_empty: query.asks_nothing(),
@@ -396,9 +397,11 @@ impl ParsedQuery {
                     self.take(branch);
                 }
             }
-            // The query bar reads the tree; this is the flat view, and it has
+            // The full runners read the tree; this is the flat view, and it has
             // no slot for an alternative. Saying where the question *can* be
-            // asked beats explaining which reader is reading it.
+            // asked beats explaining which reader is reading it — though the
+            // refusal still names the query bar, which is gone; in Nexus the
+            // Timeline tab is where `OR` is answered.
             Expr::Or(_) => self.refused.push(Refusal::or_in_the_query_bar()),
         }
     }

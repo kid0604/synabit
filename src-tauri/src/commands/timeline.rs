@@ -1,4 +1,5 @@
-//! Asking the timeline what happened. See `crate::timeline`.
+//! Asking the timeline what happened. See `crate::timeline`, and
+//! `docs/features/timeline.md` for the sections cited here.
 
 use crate::db::DbState;
 use crate::error::{AppError, AppResult};
@@ -154,7 +155,7 @@ mod tests {
 
 }
 
-// ─── Reading notes into proposals (Nhát E) ───────────────────────
+// ─── Reading notes into proposals (§9) ───────────────────────────
 
 /// One reading at a time: two would read the same notes twice and pay for both.
 static EXTRACTING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -487,7 +488,7 @@ pub async fn timeline_extract_run(
         return if auto { skip("syn_off") } else { refuse(crate::commands::syn::SWITCHED_OFF) };
     }
     // Model đọc nhật ký có thể khác model trợ lý, và khi nó khác thì nó chạy
-    // trên máy này. Xem `extract::reader` và §8.6.
+    // trên máy này. Xem `extract::reader` và §9.1.
     let (settings, model) = extract::reader(&config, &settings);
     if !media::runs_here(&settings) && !config.allow_cloud {
         return if auto {
@@ -596,12 +597,12 @@ pub struct Assigned {
 ///
 /// Every field is the person's to put right first (`extract::Edits`), and what
 /// they put right is remembered twice over: the fields they wrote are marked
-/// `hand` in the moment, so a later reading never proposes over them (§15.2),
+/// `hand` in the moment, so a later reading never proposes over them (§9.10),
 /// and the correction itself is kept for the next reading to be told about
-/// (§8.2). A name they say belongs to somebody becomes that person's alias, so
+/// (§10). A name they say belongs to somebody becomes that person's alias, so
 /// nobody is asked who "Cam" is twice.
 ///
-/// A proposal that is a **change** to a moment already kept (§15) is applied
+/// A proposal that is a **change** to a moment already kept (§9.10) is applied
 /// to that moment instead of writing a new one; accepting one that says the
 /// words are gone is how a moment is let go, and it goes to the trash rather
 /// than being deleted.
@@ -733,7 +734,7 @@ pub fn timeline_extract_review(
     Ok(())
 }
 
-/// Keep what the person put right, so the next reading is told (§8.2).
+/// Keep what the person put right, so the next reading is told (§10).
 ///
 /// A name they said belongs to somebody becomes that person's alias in their
 /// own note — which is where a nickname belongs, and what makes the next
@@ -821,7 +822,7 @@ fn learn_from(
     Ok(())
 }
 
-// ─── A moment already kept (§4.5) ────────────────────────────────
+// ─── A moment already kept (§8.3) ────────────────────────────────
 
 /// One kept moment, as the sheet that edits it needs it.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -913,7 +914,7 @@ pub fn timeline_moment(
 /// Change a moment already kept.
 ///
 /// Whatever the person writes here is theirs: every field they change joins
-/// `hand`, so no later reading of the note proposes over it (§15.2). The
+/// `hand`, so no later reading of the note proposes over it (§8.3). The
 /// moment's own file is written; the note it was read from is not touched.
 #[tauri::command(async)]
 pub fn timeline_moment_write(
@@ -1047,9 +1048,7 @@ pub fn timeline_reset(
 /// When a node was part of the life, in stretches. See `timeline::presence`.
 ///
 /// Read off the events that name it, so a person nothing mentions comes back
-/// with nothing rather than with a guess. A stretch that begins inside a
-/// sealed period is not returned: the seal covers when somebody was there as
-/// much as what they did.
+/// with nothing rather than with a guess (§7.3).
 #[tauri::command]
 pub fn timeline_presence(
     state: tauri::State<'_, DbState>,
@@ -1075,9 +1074,8 @@ pub fn timeline_presence(
     }
 
 
-    // From the events themselves, through the same seal filter every other
-    // read goes through: what is sealed never reaches the stretches, rather
-    // than being subtracted from them afterwards.
+    // From the events themselves, through the same read (`about`) every other
+    // view of a node goes through.
     let today = chrono::Local::now().date_naive();
     let events: Vec<_> = timeline
         .about(&names, today)?
@@ -1090,7 +1088,7 @@ pub fn timeline_presence(
     Ok(presence::merge(&spans, today))
 }
 
-// ─── Soạn một sự kiện (Bước 4) ───────────────────────────────────
+// ─── Soạn một sự kiện (§8.1) ─────────────────────────────────────
 
 /// One line, as the app understood it. Shown before anything is written.
 #[derive(Debug, Clone, serde::Serialize, PartialEq)]
@@ -1169,7 +1167,7 @@ pub async fn timeline_read_line(
         return Ok(ComposedReply { read: None, model: Some(model), refused: None });
     }
 
-    // The same reading as a day's (§9): one line, on today, which is what a
+    // The same reading as a day's (§8.1): one line, on today, which is what a
     // line with no time of its own is about.
     let today = chrono::Local::now().date_naive();
     let directory = {
@@ -1238,7 +1236,7 @@ pub fn timeline_write_event(
     with: Vec<String>,
     place: Option<String>,
     // What it was about: a project or anything else that is not a person and
-    // not a place. §4.2's fourth role.
+    // not a place. §5.3's third role.
     about: Vec<String>,
 ) -> AppResult<String> {
     let written = write_event_inner(
@@ -1287,10 +1285,6 @@ pub(crate) fn write_event_inner<R: tauri::Runtime>(
             .map(|name| store::node_for(&db, name).unwrap_or_else(|| name.to_string()))
             .collect()
     };
-
-    // What is sealed stays sealed, including from this side: an event about a
-    // sealed person would be written into the vault and then hidden from the
-    // person who wrote it.
 
     let mut moment = serde_json::Map::new();
     moment.insert("title".into(), serde_json::Value::String(title.clone()));
@@ -1372,9 +1366,9 @@ fn happened(precision: &str, from: &str, to: &str) -> String {
     }
 }
 
-// ─── Chiêm nghiệm (Nhát F) ───────────────────────────────────────
+// ─── Chiêm nghiệm (§14.4) ────────────────────────────────────────
 
-// ─── Transcripts, captions and moments (Nhát G) ──────────────────
+// ─── Transcripts, captions and moments (§12) ─────────────────────
 
 static MEDIA_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -1582,7 +1576,7 @@ mod review_fixes {
             node_type: "person".into(),
             title: format!("label of {id}"),
             node_title: node_id.into(),
-            // Người kia của một quan hệ nằm ở link, không còn ở một cột (§4.9).
+            // Người kia của một quan hệ nằm ở link, không còn ở một cột (§4.5).
             links: related
                 .map(|node| {
                     vec![crate::timeline::store::EventLink {
@@ -1628,7 +1622,7 @@ mod review_fixes {
 
 }
 
-/// The gate for Bước 4: what is written comes back the way it went in, and a
+/// The gate for §8.1: what is written comes back the way it went in, and a
 /// key somebody added by hand is still there afterwards.
 #[cfg(test)]
 mod writing_an_event {

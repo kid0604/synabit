@@ -1,8 +1,9 @@
 //! Visuals Syn draws: HTML and SVG the model writes, run where it can reach
 //! nothing.
 //!
-//! The plan is `docs/syn-visuals-plan-2026-10-26.md`. This is Bước 0 of it: the
-//! origin a visual is served from, and the page that tries to break out of it.
+//! How it works is `docs/syn/visuals.md`. Here: the origin a visual is served
+//! from (§5), the tools that check, look at and keep one (§3, §8, §9), and the
+//! debug page that tries to break out of it (§12).
 //!
 //! # Why a scheme of its own
 //!
@@ -24,8 +25,9 @@
 //!   its parent but `postMessage`;
 //! - this module's CSP, under which the frame can open no connection at all.
 //!
-//! Bước 0 is the proof that those hold on macOS, Windows and Linux, written
-//! down in the plan's appendix A.
+//! The attack page (`spike`, `docs/syn/visuals.md` §12) is the proof that
+//! those hold. It has been run on macOS 26 only, with nothing let out; Windows
+//! and Linux are still to be run (§14).
 //!
 //! # What a visual is given
 //!

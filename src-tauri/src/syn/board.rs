@@ -2015,7 +2015,7 @@ fn reroute_lines_of(board: &mut Board, id: &str, now_ms: i64) {
 /// a swimlane in a column 2,000 px long. What is left — a flowchart, a data
 /// flow, tables and what joins them — it draws with fewer crossings and
 /// bends than `layers`, and joins a table's lines to the row they name
-/// (docs/whiteboard-layout-elk-2026-11-13.md). Until it is opened in the app
+/// (docs/features/whiteboard-layout.md §4.1). Until it is opened in the app
 /// the board is as `layers` drew it, which is a fair drawing too.
 fn left_to_elk(sketch: &Sketch) -> bool {
     matches!(arrangement(sketch), Arrangement::Layers)

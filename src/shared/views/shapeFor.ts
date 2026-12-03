@@ -1,7 +1,9 @@
 /**
  * What shape an answer should be drawn in, read off the answer itself.
  *
- * The design is `docs/nexus-lenses-2026-09-19.md`, §7 and step 4.
+ * The design is §6.2 of `docs/features/nexus.md`. Only `dateColumn` is used
+ * today (by `DatedView` and `overTime.ts`); no screen calls `shapeFor` or
+ * `chosenShape` yet.
  *
  * # Why the answer chooses, and not the question
  *
@@ -83,10 +85,10 @@ export function dateColumn(result: QueryResult): number {
 /**
  * The shape to draw an answer in, when nobody has chosen one.
  *
- * Four shapes, each with something to draw. `bars` arrived with `| stats`,
- * which is the transform that produces its data — building it earlier would
- * have been guessing at what that data would look like. `quotes` is still
- * named in §7 and still waiting on `explode sentences`.
+ * Four shapes. `bars` arrived with `| stats`, which is the transform that
+ * produces its data — building it earlier would have been guessing at what
+ * that data would look like — though no renderer draws it yet. `quotes` is
+ * still only named; `explode sentences` makes its data and nothing draws it.
  */
 export function shapeFor(result: QueryResult | null): Exclude<Shape, 'auto'> {
   if (!result) return 'list';

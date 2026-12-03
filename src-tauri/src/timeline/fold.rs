@@ -4,7 +4,7 @@
 //! happened were written down. A photograph is not a thing that happened
 //! either; it is what shows one did. Listing all three side by side is why
 //! fifty pictures of one trip were fifty rows and the trip was none
-//! (`docs/timeline-2026-09-17.md` §3).
+//! (`docs/features/timeline.md` §7.1).
 //!
 //! # What this pass does, and what it refuses to do
 //!
@@ -71,7 +71,7 @@ const MIRROR: &str = "fold_days";
 ///
 /// Câu hỏi thật là "ảnh có thể là bằng chứng *của* chuyện này không", và nó
 /// được trả lời một lần lúc dựng, ở `derive::Shape` — không phải bằng một danh
-/// sách `kind` mà mọi chỗ đọc phải nhớ giữ đồng bộ (§16 Bước 9).
+/// sách `kind` mà mọi chỗ đọc phải nhớ giữ đồng bộ (`docs/features/timeline.md` §5.2).
 fn an_occasion() -> String {
     format!("shape IN ({})", crate::timeline::derive::Shape::hosting_list())
 }

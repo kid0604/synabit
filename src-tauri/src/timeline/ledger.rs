@@ -1,7 +1,7 @@
 //! Sổ bằng chứng: when each file was first recorded, what it held, and every
 //! time that changed.
 //!
-//! The design is §8.3 of `docs/timeline-2026-09-17.md`.
+//! The design is §11 of `docs/features/timeline.md`.
 //!
 //! # What it is for
 //!
@@ -25,13 +25,13 @@
 //! entry. It cannot show that a whole chain was rewritten consistently from
 //! its first entry by someone holding the vault; that takes the chain's
 //! fingerprint kept somewhere outside the vault, such as an RFC 3161
-//! timestamp (§8.3), which is not done here.
+//! timestamp (§17), which is not done here.
 //!
 //! # What is fingerprinted
 //!
 //! A Markdown file's body, not its frontmatter. The app rewrites frontmatter
 //! on its own account (an identity on first sync, `updated_at` on every save,
-//! `pinned`, `sealed`, tags), and none of that changes what was written.
+//! `pinned`, tags), and none of that changes what was written.
 //! Every other file is taken whole, bytes as they are.
 
 use std::collections::{HashMap, HashSet};
@@ -765,7 +765,7 @@ mod tests {
         assert!(!history.changed_since_record);
     }
 
-    /// The first gate for Nhát C: an edit the ledger has not looked at yet is
+    /// The first gate for the ledger: an edit the ledger has not looked at yet is
     /// still found, by comparing the file with its last record.
     #[test]
     fn an_edit_not_yet_recorded_is_still_found() {
@@ -803,7 +803,7 @@ mod tests {
         assert_eq!(report.recorded, 0);
     }
 
-    /// The second gate for Nhát C: alter one entry, and every entry from it
+    /// The second gate for the ledger: alter one entry, and every entry from it
     /// on is reported, whichever way it was altered.
     #[test]
     fn altering_an_entry_breaks_the_chain_from_that_entry_on() {

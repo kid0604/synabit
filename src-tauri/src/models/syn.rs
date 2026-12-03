@@ -520,7 +520,7 @@ pub struct SynSettings {
     /// On by default and for files written before it existed: it only ever
     /// applies to a model that draws, and nothing is drawn unasked for a
     /// question text answers. A switch so that somebody who would rather have
-    /// words can say so once. See `docs/syn-visuals-plan-2026-10-26.md`.
+    /// words can say so once. See `docs/syn/visuals.md` §2.2.
     #[serde(default = "default_visuals")]
     pub visuals: bool,
 

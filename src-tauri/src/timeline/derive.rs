@@ -3,8 +3,8 @@
 //! Every item here comes from a field that holds a date, read as written.
 //! There is no model and no guessing: a node whose dates are missing or
 //! unreadable gives no items, which is the truth about what it says. The list
-//! of sources, and of what is deliberately left out, is §4.8.1 of
-//! `docs/timeline-2026-09-17.md`.
+//! of sources, and of what is deliberately left out, is §5.1 of
+//! `docs/features/timeline.md`.
 //!
 //! This is a pure function of one node, plus the vault's schemas. The one
 //! source that needs two nodes, a picture dated by the note it sits in, is
@@ -28,7 +28,7 @@ pub struct NodeView<'a> {
 
 /// A node an event names, and how it took part.
 ///
-/// Four roles, from `docs/timeline-2026-09-17.md` §4.2: `with` took part,
+/// Four roles, from `docs/features/timeline.md` §5.3: `with` took part,
 /// `where` is the place, `about` is what it concerns, `evidence` is what shows
 /// it happened. A photograph does not attend a wedding.
 #[derive(Debug, Clone, PartialEq)]
@@ -45,14 +45,14 @@ impl Link {
     }
 
     /// Where it happened. Either a `Places/` node or the words the person
-    /// wrote: §4.2 allows both, and nothing here can tell which apart without
+    /// wrote: §5.3 allows both, and nothing here can tell which apart without
     /// the vault. Resolving the words to a node is the editor's job, later.
     pub fn at(node: impl Into<String>) -> Self {
         Link { node: node.into(), role: "where", label: None }
     }
 
     /// What it was about: a project, a piece of work, a thing that is not a
-    /// person and not a place. §4.2 names four roles and a moment could write
+    /// person and not a place. §5.3 names four roles and a moment could write
     /// only two of them, so an event about a project had nowhere to say so.
     pub fn about(node: impl Into<String>) -> Self {
         Link { node: node.into(), role: "about", label: None }
@@ -64,46 +64,48 @@ impl Link {
 /// Four places used to answer this by looking at `kind` and comparing against
 /// a hard-coded list: folding, the frame, sealing a period, and the picture
 /// gallery. That was wrong twice over. `kind` is free text a person may invent
-/// (§4.3), so a type nobody anticipated fell through every list by luck rather
+/// (§5.2), so a type nobody anticipated fell through every list by luck rather
 /// than by decision; and the knowledge of what a thing *is* lives here, where
 /// it is derived, not in four readers that each had to be kept in step.
 ///
 /// So the question is answered once, at derivation, in a closed set the app
-/// owns. `kind` goes back to being what §4.3 says it is: a label for an icon.
+/// owns. `kind` goes back to being a label for an icon.
 ///
-/// §16 Bước 9 asks for this to be **role and magnitude** instead. It cannot be,
-/// yet, and the reason is measured rather than guessed: 1 of 166 events on the
-/// real vault names anybody, so a rule reading roles would put nearly every
-/// event in the same bucket and the timeline would change on almost every row.
-/// Roles become usable when Bước 2 runs; until then this is the honest half of
-/// the change — the lists are gone and the decision is made in one place.
+/// The plan that removed the lists asked for this to be **role and
+/// magnitude** instead (`docs/timeline-2026-09-17.md` §16 Bước 9, retired;
+/// `git show 75e4989b:docs/timeline-2026-09-17.md`). It could not be, and the
+/// reason was measured rather than guessed: 1 of 166 events on the real vault
+/// named anybody, so a rule reading roles would put nearly every event in the
+/// same bucket and the timeline would change on almost every row. Roles become
+/// usable once the reader (§9) names people; until then this is the honest half
+/// of the change — the lists are gone and the decision is made in one place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Shape {
     /// Something that happened, on a day or a few: a note, a meeting, a
-    /// finished task, a picture, a decision. Pictures can be evidence of it, a
-    /// sealed period covers it, and a person met at one has arrived.
+    /// finished task, a picture, a decision. Pictures can be evidence of it,
+    /// it happened in the time it covers, and a person met at one has arrived.
     #[default]
     Occasion,
     /// A stretch of a life whose beginning is still a day somebody can name:
     /// a relationship. Nothing is evidence "of" it, but "we met in May 2019"
-    /// is a claim about May 2019, so a seal over that time covers it.
+    /// is a claim about May 2019, so it happened in that time.
     Bond,
     /// A stretch that merely ran through time: a job. It did not happen *in*
     /// any period it crossed, and listing it on someone's page is not the day
     /// they walked into your life.
     Spell,
     /// A date the app recomputes every year from a field: a birthday. It
-    /// belongs to no one year, so no year's seal covers it.
+    /// belongs to no one year, so it did not happen in any of them.
     Marker,
     /// A dated claim the person wrote down as worth keeping, which recurs in
     /// the reading but was still written about a particular day.
     Noted,
-    /// A day something stopped. Covered by a seal like any other day, but it
+    /// A day something stopped. It happened in time like any other day, but it
     /// is nobody's arrival and nothing is a photograph "of" it.
     Ending,
     /// A piece of work ticked off. It happened on a day like anything else and
     /// behaves like one everywhere — except that a day holding nothing but
-    /// these is a work log, not a memory (§7.1).
+    /// these is a work log, not a memory (§14.2).
     Chore,
 }
 
@@ -136,17 +138,18 @@ impl Shape {
             .join(", ")
     }
 
-    /// Whether pictures taken that day can become evidence of it (§4.6).
+    /// Whether pictures taken that day can become evidence of it (§7.1).
     pub fn hosts_evidence(self) -> bool {
         matches!(self, Shape::Occasion | Shape::Chore)
     }
 
-    /// Whether meeting somebody here is the day they arrived (§9).
+    /// Whether meeting somebody here is the day they arrived (§7.3).
     pub fn is_an_arrival(self) -> bool {
         matches!(self, Shape::Occasion | Shape::Bond | Shape::Chore)
     }
 
-    /// Whether a seal over a period covers it (§8.1).
+    /// Whether it happened within the time it covers, rather than recurring
+    /// (a birthday) or merely running through it (a job).
     pub fn happened_in_time(self) -> bool {
         matches!(
             self,
@@ -162,7 +165,7 @@ impl Shape {
         !matches!(self, Shape::Marker | Shape::Spell)
     }
 
-    /// Whether it is the sort of thing worth handing back years later (§7.1).
+    /// Whether it is the sort of thing worth handing back years later (§14.2).
     ///
     /// The one question where a ticked task differs from everything else that
     /// happened on a day: a day of nothing but these is a work log.
@@ -206,12 +209,12 @@ pub struct Derived {
     pub span: Span,
     /// Where the date came from: `frontmatter`, `filename`, or `note`.
     pub time_source: &'static str,
-    /// Tên của chính sự kiện. Node sinh ra nó có tên riêng (§4.3).
+    /// Tên của chính sự kiện. Node sinh ra nó có tên riêng (§4.2).
     pub title: Option<String>,
     /// Everything this event names. A meeting has as many as were there.
     pub links: Vec<Link>,
     /// What the person wrote that this code has no meaning for, kept as
-    /// written. Rule 1 of §4.3: not understood is not the same as not wanted.
+    /// written. The first rule of §5.4: not understood is not the same as not wanted.
     pub props: Value,
     /// Whether a note wrote this event out rather than being it. A daily note
     /// is the box several events came in.
@@ -296,7 +299,7 @@ const KNOWN_KEYS: &[&str] = &["id", "title", "happened", "people", "where", "abo
 /// Everyone and everywhere the moment names.
 ///
 /// Keeping only the first person is how a wedding became a meeting with one
-/// person; see §3 of `docs/timeline-2026-09-17.md`.
+/// person; see §5.3 of `docs/features/timeline.md`.
 fn cast(moment: &Value) -> Vec<Link> {
     let names = |key: &str| -> Vec<String> {
         match moment.get(key) {
@@ -399,13 +402,12 @@ fn by_type(node: &NodeView, date_fields: &HashMap<String, Vec<String>>) -> Vec<D
 
 /// Whether a type is the app's own furniture rather than anything anybody
 /// lived: storage, saved questions, type definitions, the assistant's records,
-/// money (which reaches the timeline only as density, never as items; §4.8.1).
+/// money (which reaches the timeline only as density, never as items; §5.1).
 ///
-/// Three questions elsewhere each need this and then add their own exceptions
-/// — what is never dated, what a sealed period covers, what is worth asking
-/// after. They are genuinely different questions, so they stay three; but they
-/// were repeating this core, which is how a type added later gets remembered
-/// in two places out of three.
+/// What is never dated (`never_dated`) is this core plus its own exceptions.
+/// What is worth asking after (`extract::never`) is a different question and
+/// keeps its own list; they were once repeating this core in several places,
+/// which is how a type added later gets remembered in two places out of three.
 pub fn is_the_apps_own(node_type: &str) -> bool {
     node_type.starts_with("finance_")
         || node_type.starts_with("syn_")
@@ -590,7 +592,7 @@ fn media_by_filename(node: &NodeView) -> Option<Derived> {
     if !is_media(name) {
         return None;
     }
-    // The camera's own date first (§4.8.5), where this device has read it;
+    // The camera's own date first (§5.1), where this device has read it;
     // then a date in the name.
     if let Some(day) = text(node.properties, "shot_at")
         .and_then(|shot| shot.get(..10))
@@ -953,8 +955,8 @@ mod tests {
         assert_eq!(items[0].span, Span::day(day(2017, 11, 22)));
     }
 
-    /// The five lists §16 Bước 9 removed, written out one last time, and
-    /// proved equal to the predicates that replaced them.
+    /// The five `kind` lists the `Shape` predicates took over from (§5.2),
+    /// written out one last time, and proved equal to those predicates.
     ///
     /// A vault diff proves nothing changed on *this* vault; this proves nothing
     /// changed for a kind the vault happens not to hold — there are no deaths
