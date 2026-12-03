@@ -190,6 +190,44 @@ pub fn internal_ip(ip: std::net::IpAddr) -> bool {
     }
 }
 
+/// A resolver for a host approved as the person's own network: it answers only
+/// with addresses that are (`internal_ip`).
+///
+/// A name approved as internal — `nas.lan`, a dotless `printer`, a `*.ts.net`
+/// — is believed internal because of how it is spelled, and spelling is not
+/// where it resolves. A DNS answer that changed, or a search domain that
+/// completes `printer` to somebody's public host, would otherwise send what was
+/// approved to stay at home out to the internet, in plain http as often as
+/// not. The mirror of `PublicOnly`.
+pub struct InternalOnly;
+
+impl reqwest::dns::Resolve for InternalOnly {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let host = name.as_str().to_string();
+        Box::pin(async move {
+            let found: Vec<std::net::SocketAddr> = tokio::net::lookup_host((host.as_str(), 0)).await?.collect();
+            let kept = only_internal(found);
+            if kept.is_empty() {
+                return Err(format!("{host} is approved as a local network, and it resolves to a public address").into());
+            }
+            Ok(Box::new(kept.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
+/// The addresses among `found` that are the person's own network.
+pub fn only_internal(found: impl IntoIterator<Item = std::net::SocketAddr>) -> Vec<std::net::SocketAddr> {
+    found.into_iter().filter(|a| internal_ip(a.ip())).collect()
+}
+
+/// Whether a base URL written as an address, not a name, is the network it was
+/// approved as. A name is judged as it resolves (`InternalOnly`, `PublicOnly`);
+/// an address is never resolved, so it is judged here.
+pub fn literal_is_internal(base_url: &str) -> Option<bool> {
+    let host = url::Url::parse(base_url).ok()?.host_str()?.trim_matches(|c| c == '[' || c == ']').to_string();
+    host.parse::<std::net::IpAddr>().ok().map(internal_ip)
+}
+
 pub fn approve(vault_path: &str, m: &Manifest, choices: Choices, now: &str) -> AppResult<Instance> {
     let problems = manifest::problems(m);
     if let Some(p) = problems.first() {

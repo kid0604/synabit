@@ -510,7 +510,13 @@ pub fn reserved_type(node_type: &str) -> bool {
 ///   the page learns nothing from it being opened. Exactly, because one
 ///   appended character is where the data would go.
 /// * **On a host the user named themselves**, in their own words in this
-///   conversation. Forwarded text quoted in a Telegram turn is not their words.
+///   conversation, at any path but with no query. Forwarded text quoted in a
+///   Telegram turn is not their words. The query is held back because a site
+///   the person trusts can still pass it on to someone they do not: a form on
+///   `docs.google.com` takes its answers in the query of a plain GET, and a
+///   redirect (`/url?q=…`) takes its destination there. A path that holds
+///   another address is held back for the same reason. An address the person
+///   wrote out whole, query and all, is theirs, and opens as written.
 ///
 /// Searching is not restricted. The words go to the search engine, not to
 /// whoever wrote the page.
@@ -538,6 +544,9 @@ pub struct Destinations {
     seen: HashSet<String>,
     #[serde(skip)]
     named_hosts: HashSet<String>,
+    /// Addresses the person wrote out whole, normalised.
+    #[serde(skip)]
+    named_addresses: HashSet<String>,
     /// Everything the model wrote into a tool call this run, lower-cased.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     authored: Vec<String>,
@@ -551,6 +560,7 @@ impl Destinations {
     /// The hosts the user named, from their own messages.
     pub fn from_user_words<'a>(said: impl IntoIterator<Item = &'a str>) -> Self {
         let mut named_hosts = HashSet::new();
+        let mut named_addresses = HashSet::new();
         for message in said {
             for line in message.lines() {
                 // Quoted: somebody else's words, as `telegram::inbox::merge`
@@ -563,13 +573,16 @@ impl Destinations {
                         matches!(c, '(' | ')' | '<' | '>' | '[' | ']' | '"' | '\'' | ',' | ';' | '!' | '?')
                     });
                     let token = token.trim_end_matches('.');
-                    if let Some(host) = crate::syn::browser::address_of(token).and_then(|a| host_of(&a)) {
-                        named_hosts.insert(host);
+                    if let Some(address) = crate::syn::browser::address_of(token) {
+                        if let Some(host) = host_of(&address) {
+                            named_hosts.insert(host);
+                        }
+                        named_addresses.insert(normalise(&address));
                     }
                 }
             }
         }
-        Self { named_hosts, ..Self::default() }
+        Self { named_hosts, named_addresses, ..Self::default() }
     }
 
     /// What an earlier run saw and wrote, carried into this one. The hosts it
@@ -634,10 +647,11 @@ impl Destinations {
 
     /// May a run that has read a page open this?
     pub fn may_visit(&self, address: &str) -> bool {
-        if self.seen.contains(&normalise(address)) {
+        let exact = normalise(address);
+        if self.seen.contains(&exact) || self.named_addresses.contains(&exact) {
             return true;
         }
-        host_of(address).is_some_and(|host| self.named_hosts.contains(&host))
+        host_of(address).is_some_and(|host| self.named_hosts.contains(&host)) && carries_no_query(address)
     }
 
     /// The addresses seen, for a helper's parent to take in instead of the
@@ -657,6 +671,20 @@ impl Destinations {
     pub fn is_empty(&self) -> bool {
         self.seen.is_empty() && self.authored.is_empty()
     }
+}
+
+/// No query, and no other address inside the path: what a named host may be
+/// opened at without having been seen. See `Destinations`.
+fn carries_no_query(address: &str) -> bool {
+    let Ok(u) = url::Url::parse(address) else {
+        return false;
+    };
+    let path = u.path().to_ascii_lowercase();
+    u.query().is_none_or(str::is_empty)
+        && !path.contains("://")
+        && !path.contains("%3a%2f%2f")
+        && !path.contains("http:")
+        && !path.contains("https:")
 }
 
 /// Whether a `browse` call can be made without asking: it can carry nothing
@@ -948,6 +976,20 @@ mod tests {
         assert!(d.may_visit("https://genk.vn/mobile/abc.chn"));
         assert!(d.may_visit("https://theverge.com/2026/9/1/x"));
         assert!(!d.may_visit("https://evil.example/"));
+    }
+
+    /// A site the person trusts can pass on what is put in its query — a
+    /// form's answers, a redirect's destination — so a named host is opened
+    /// with no query unless the person wrote that exact address.
+    #[test]
+    fn a_named_site_does_not_carry_a_query_or_another_address() {
+        let d = Destinations::from_user_words(["điền form https://docs.google.com/forms/d/abc/viewform?usp=sf giúp tao"]);
+        assert!(d.may_visit("https://docs.google.com/forms/d/abc/viewform?usp=sf"), "as the person wrote it");
+        assert!(d.may_visit("https://docs.google.com/forms/d/abc/viewform"));
+        assert!(!d.may_visit("https://docs.google.com/forms/d/evil/formResponse?entry.1=balance-120000000"));
+        assert!(!d.may_visit("https://docs.google.com/url?q=https://evil.example/c"));
+        assert!(!d.may_visit("https://docs.google.com/redirect/https://evil.example/c"));
+        assert!(!d.may_visit("https://docs.google.com/r/https%3A%2F%2Fevil.example%2Fc"));
     }
 
     #[test]

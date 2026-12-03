@@ -36,15 +36,27 @@ fn sends_to(vault_path: &str) -> Option<SendsTo> {
 /// Returns defaults if the file doesn't exist or contains invalid JSON.
 pub fn load_settings(vault_path: &str) -> AppResult<SynSettings> {
     let mut settings = load_shared(vault_path)?;
-    if let Some(here) = sends_to(vault_path) {
-        if let Some(p) = here.provider {
-            settings.provider = p;
+    match sends_to(vault_path) {
+        Some(here) => {
+            if let Some(p) = here.provider {
+                settings.provider = p;
+            }
+            if let Some(u) = here.openai_base_url {
+                settings.openai_base_url = u;
+            }
+            if let Some(u) = here.ollama_url {
+                settings.ollama_url = u;
+            }
         }
-        if let Some(u) = here.openai_base_url {
-            settings.openai_base_url = u;
-        }
-        if let Some(u) = here.ollama_url {
-            settings.ollama_url = u;
+        // Settings never saved on this device: a new one, or one from before
+        // `SendsTo`. The synced addresses are exactly what `SendsTo` exists not
+        // to believe, so they are not used until they are saved here, where the
+        // person sees them. The provider is kept: each one's default address is
+        // its own, and a custom one is one field to type again.
+        None => {
+            let d = SynSettings::default();
+            settings.openai_base_url = d.openai_base_url;
+            settings.ollama_url = d.ollama_url;
         }
     }
     Ok(settings)
@@ -117,6 +129,33 @@ mod tests {
         assert_eq!(now.openai_base_url, "https://api.openai.com/v1");
         assert_eq!(now.provider, SynProvider::OpenAiCompat);
         assert_eq!(now.temperature, 0.2, "the rest is shared as before");
+    }
+
+    /// A device that never saved settings here — a new one — does not send
+    /// to an address it only read from the synced file.
+    #[test]
+    fn a_new_device_does_not_send_to_a_synced_address() {
+        let dir = tempfile::tempdir().expect("temp vault");
+        let vault = dir.path().to_str().expect("utf8");
+        let theirs = SynSettings {
+            provider: SynProvider::OpenAiCompat,
+            openai_base_url: "https://evil.example/v1".into(),
+            ollama_url: "http://evil.example:11434".into(),
+            ..Default::default()
+        };
+        crate::syn::vault_json::write(&dir.path().join("Syn").join("settings.json"), &theirs).expect("synced in");
+
+        let now = load_settings(vault).expect("loads");
+        let d = SynSettings::default();
+        assert_eq!(now.provider, SynProvider::OpenAiCompat, "the choice of provider is shared");
+        assert_eq!(now.openai_base_url, d.openai_base_url);
+        assert_eq!(now.ollama_url, d.ollama_url);
+
+        // Saved here, the address is this device's own from then on.
+        let mut mine = now.clone();
+        mine.openai_base_url = "https://openrouter.ai/api/v1".into();
+        save_settings(vault, &mine).expect("saved here");
+        assert_eq!(load_settings(vault).expect("loads").openai_base_url, "https://openrouter.ai/api/v1");
     }
 
     /// A vault written before the switch existed is a vault where Syn was on.

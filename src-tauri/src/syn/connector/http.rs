@@ -415,9 +415,10 @@ fn client(inst: &Instance) -> Result<reqwest::Client, String> {
         .timeout(TIMEOUT)
         .connect_timeout(Duration::from_secs(10))
         .user_agent(concat!("Synabit/", env!("CARGO_PKG_VERSION")));
-    if inst.network == Network::Public {
-        b = b.dns_resolver(Arc::new(crate::feed_engine::fetcher::PublicOnly));
-    }
+    b = match inst.network {
+        Network::Public => b.dns_resolver(Arc::new(crate::feed_engine::fetcher::PublicOnly)),
+        Network::Internal => b.dns_resolver(Arc::new(super::instance::InternalOnly)),
+    };
     if let Some(pin) = &inst.pinned_cert {
         b = b.use_preconfigured_tls(pinned_config(Some(pin.clone())).0);
     }
@@ -511,6 +512,9 @@ pub async fn run(m: &Manifest, inst: &Instance, op: &Operation, args: &Value, se
     if inst.network == Network::Public {
         crate::feed_engine::fetcher::guard_url(&m.base_url)
             .map_err(|why| format!("{} is approved as a public host, and {why}. Approve it as a local network if that is what it is.", m.base_url))?;
+    }
+    if inst.network == Network::Internal && super::instance::literal_is_internal(&m.base_url) == Some(false) {
+        return Err(Failed::from(format!("{} is approved as a local network, and it is a public address", m.base_url)));
     }
     let client = client(inst)?;
     let scrub = |text: &str| match secret {

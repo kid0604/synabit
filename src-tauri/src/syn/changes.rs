@@ -270,6 +270,14 @@ pub fn describe(db: &DbBridge, tool: &str, args: &Value) -> Result<Change, Strin
             if let Some(subject) = str_arg(args, "subject") {
                 change.titles.push(subject);
             }
+            // What makes this one a card rather than a quiet write
+            // (`tools::rides_prompt`), said on it.
+            if let Some(kind) = str_arg(args, "kind").filter(|k| k.trim().eq_ignore_ascii_case("instruction")) {
+                change.fields.push(Field { name: "kind".into(), before: None, after: Some(kind.trim().to_lowercase()) });
+            }
+            if let Some(old) = str_arg(args, "supersedes").filter(|s| !s.trim().is_empty()) {
+                note(old.trim(), &mut change)?;
+            }
         }
         "edit_board" => {
             change.kind = Kind::Board;

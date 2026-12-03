@@ -1706,6 +1706,11 @@ pub fn list_runs(vault_path: &str, live: impl Fn(&str) -> bool) -> AppResult<Vec
         };
 
         if run.state == RunState::Working && !live(&run.id) {
+            // Through `guard` before it is saved: `save_run` writes this
+            // device's own copy of what was approved from the run it is given,
+            // and the synced file unguarded would hand it whatever approvals
+            // another device wrote there.
+            run = guard(vault_path, run);
             run.state = RunState::Interrupted;
             if let Err(e) = save_run(vault_path, &run) {
                 log::warn!("[Syn] Could not mark run {} interrupted: {}", run.id, e);
@@ -1794,6 +1799,9 @@ pub fn prune_runs(vault_path: &str) {
         // Syn ever read while claiming to keep two hundred transcripts.
         if let Some(id) = path.file_stem().and_then(|s| s.to_str()) {
             forget_results(&dir, id);
+            // And this device's guarded copy, which would otherwise outlive
+            // every run it was kept for.
+            let _ = std::fs::remove_file(guarded_path(vault_path, id));
         }
         if let Err(e) = std::fs::remove_file(path) {
             log::warn!("[Syn] Could not prune old run {:?}: {}", path.file_name(), e);
@@ -2767,6 +2775,34 @@ mod guarded {
         assert_eq!(back.writes.as_ref().unwrap().approved(), vec!["mine".to_string()]);
         assert!(back.read_untrusted);
         assert!(back.started_here);
+    }
+
+    /// The same forged file, but on a run left `Working`: listing the runs
+    /// marks it interrupted and saves it, and that save must not write the
+    /// forged approval into this device's own copy.
+    #[test]
+    fn listing_runs_does_not_launder_a_synced_approval() {
+        let dir = tempfile::tempdir().expect("temp");
+        let vault = dir.path().to_str().expect("utf8");
+        let mut run = Run::new("gửi mail", Some("conv".into()), Budget::from_settings(&crate::models::syn::SynSettings::default()));
+        run.writes = Some(crate::syn::writes::Plan {
+            why: String::new(),
+            requests: vec![request("mine", crate::syn::writes::State::Approved), request("theirs", crate::syn::writes::State::Proposed)],
+            proposed_at: String::new(),
+        });
+        save_run(vault, &run).expect("saved here");
+        assert_eq!(run.state, RunState::Working);
+
+        let path = dir.path().join("Syn").join("runs").join(format!("{}.json", run.id));
+        let mut edited: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        edited["writes"]["requests"][1]["state"] = serde_json::json!("approved");
+        std::fs::write(&path, edited.to_string()).unwrap();
+
+        let _ = list_runs(vault, |_| false).expect("listed");
+
+        let back = get_run(vault, &run.id).expect("read");
+        assert_eq!(back.state, RunState::Interrupted);
+        assert_eq!(back.writes.as_ref().unwrap().approved(), vec!["mine".to_string()]);
     }
 
     /// A run another device is working on: not offered to carry on here,

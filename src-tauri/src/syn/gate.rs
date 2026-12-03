@@ -607,8 +607,33 @@ pub fn decide(tool: &str, args: &Value, capability: Option<&Capability>, view: &
             if decision == Decision::Allow && view.untrusted_before {
                 decision = Decision::Ask;
             }
-            if decision == Decision::Ask && (view.allowed_until_done)(&secret) {
+            // Away from the app a secret goes only on an "always" said in the
+            // app. Not asked: a button on the phone is answered through
+            // Telegram's servers, by whoever holds the phone, and a secret sent
+            // cannot be taken back. Not "until done" either, which was answered
+            // on that same phone.
+            let in_app = view.surface == Surface::App;
+            if in_app && decision == Decision::Ask && (view.allowed_until_done)(&secret) {
                 decision = Decision::Allow;
+            }
+            if !in_app && decision == Decision::Ask {
+                return Decided {
+                    gate: Gate::Refuse {
+                        said: format!(
+                            "Sending a secret from the Safe is approved only in the app. From {} it goes only where the \
+                             user has said \"always\" in the app, in a conversation that has not read outside content. \
+                             Tell the user to {} from the app.",
+                            view.surface.label(),
+                            secret.describe()
+                        ),
+                        note: Some(format!(
+                            "Refused `{tool}`: the Safe item `{}` is approved in the app, not from {}.",
+                            placeholder.handle,
+                            view.surface.label()
+                        )),
+                    },
+                    audit: Some(Outcome::Refused),
+                };
             }
             match decision {
                 Decision::Allow => {}

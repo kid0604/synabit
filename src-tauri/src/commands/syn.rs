@@ -404,28 +404,21 @@ pub async fn syn_connect_with_key(
     let Some((provider, base_url)) = crate::syn::onboarding::provider_for_key(&key) else {
         return Err(AppError::General("unrecognised_key".into()));
     };
-    let had_one = crate::secrets::SecretManager::has_syn_api_key(Some(&app), provider.key_slot());
-    crate::secrets::SecretManager::set_syn_api_key(Some(&app), provider.key_slot(), &key).map_err(AppError::General)?;
-
     let mut settings = crate::syn::settings::load_settings(&vault_path).unwrap_or_default();
     settings.provider = provider;
     if let Some(base) = base_url {
         settings.openai_base_url = base.to_string();
     }
-    let listed = provider_for(&app, &settings).await.list_models().await;
-    let models = match listed {
-        Ok(models) => models,
-        Err(e) => {
-            // A key that does not work is not kept in place of nothing.
-            if !had_one {
-                let _ = crate::secrets::SecretManager::set_syn_api_key(Some(&app), provider.key_slot(), "");
-            }
-            return Err(AppError::General(format!("key_rejected: {e}")));
-        }
-    };
+    // Tried with the key as typed, before it goes anywhere. Stored first and
+    // taken back on failure, a mistyped key replaced one that worked — the
+    // keychain has no "put back what was there" — and Syn went quiet until a
+    // working key was found and typed again.
+    let listed = crate::syn::provider::for_settings(&settings, Some(key.clone())).list_models().await;
+    let models = listed.map_err(|e| AppError::General(format!("key_rejected: {e}")))?;
     let Some(model) = crate::syn::onboarding::best_model(&models) else {
         return Err(AppError::General("no_model".into()));
     };
+    crate::secrets::SecretManager::set_syn_api_key(Some(&app), provider.key_slot(), &key).map_err(AppError::General)?;
     settings.default_model = Some(model.clone());
     settings.default_models.insert(provider, model.clone());
     settings.enabled = true;

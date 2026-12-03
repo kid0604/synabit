@@ -394,6 +394,33 @@ mod secrets {
         }
     }
 
+    /// From the phone a secret is never asked about: the button would be
+    /// pressed through Telegram's servers, by whoever has the phone. It goes
+    /// on an "always" given in the app, and on nothing said on the phone.
+    #[test]
+    fn from_telegram_a_secret_goes_only_on_an_always_from_the_app() {
+        let write_ok = |c: &Capability| *c == write();
+        let safe = |_: &str, _: &str| -> Result<crate::safe::bridge::Route, String> { Ok(route()) };
+
+        let not_yet = granted(&[(&write(), Answer::Always)]);
+        let phone = gate::View { surface: crate::syn::surface::Surface::Telegram, ..with_safe(&not_yet, &safe, &write_ok) };
+        assert!(matches!(decide(TOOL, &args(), Some(&write()), &phone).gate, Gate::Refuse { .. }), "not asked on the phone");
+
+        let both_until_done = |_: &Capability| true;
+        let phone = gate::View { surface: crate::syn::surface::Surface::Telegram, ..with_safe(&not_yet, &safe, &both_until_done) };
+        assert!(
+            matches!(decide(TOOL, &args(), Some(&write()), &phone).gate, Gate::Refuse { .. }),
+            "an \"until done\" from the phone does not carry it"
+        );
+
+        let always = granted(&[(&write(), Answer::Always), (&secret(), Answer::Always)]);
+        let phone = gate::View { surface: crate::syn::surface::Surface::Telegram, ..with_safe(&always, &safe, &write_ok) };
+        assert!(matches!(decide(TOOL, &args(), Some(&write()), &phone).gate, Gate::Go(How::Connector)));
+
+        let after = gate::View { untrusted_before: true, ..phone };
+        assert!(!matches!(decide(TOOL, &args(), Some(&write()), &after).gate, Gate::Go(_)), "not after reading a stranger");
+    }
+
     #[test]
     fn a_never_for_the_pair_is_final() {
         // A send through an MCP tool is never remembered (`declared::write_may_be_remembered`):
@@ -902,4 +929,21 @@ fn a_taint_knows_when_it_came_from_one_connector_only() {
     t.note(Origin::Connector("tracker".into()));
     t.set();
     assert_eq!(t.only_connector(), None, "a page read after");
+}
+
+/// A host approved as the person's own network is reached only at an address
+/// that is: a name that resolves outside it, or an address written out that
+/// is public, is not. See `instance::InternalOnly`.
+#[test]
+fn an_internal_host_is_reached_only_inside() {
+    use super::instance::{literal_is_internal, only_internal};
+    let at = |s: &str| -> std::net::SocketAddr { s.parse().unwrap() };
+    let found = [at("192.168.1.20:0"), at("203.0.113.7:0"), at("100.101.1.2:0"), at("[fd7a:115c:a1e0::1]:0"), at("[2606:4700::1]:0")];
+    assert_eq!(only_internal(found), vec![at("192.168.1.20:0"), at("100.101.1.2:0"), at("[fd7a:115c:a1e0::1]:0")]);
+    assert!(only_internal([at("[::ffff:203.0.113.7]:0")]).is_empty(), "an IPv4 address written as IPv6 is judged as the IPv4 one");
+
+    assert_eq!(literal_is_internal("http://192.168.1.20:8080"), Some(true));
+    assert_eq!(literal_is_internal("http://203.0.113.7:8080"), Some(false));
+    assert_eq!(literal_is_internal("http://[fd00::1]/"), Some(true));
+    assert_eq!(literal_is_internal("http://nas.lan/"), None, "a name is judged as it resolves");
 }

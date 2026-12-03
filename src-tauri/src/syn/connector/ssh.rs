@@ -534,14 +534,17 @@ async fn addresses(t: &Target, network: Network) -> Result<Vec<std::net::SocketA
         .map_err(|e| not_in(format!("{} could not be found: {e}", t.host), "unreachable"))?
         .collect();
     let kept: Vec<_> = match network {
-        Network::Internal => found,
+        // A name approved as the person's own network that resolves outside it
+        // is not reached: see `instance::InternalOnly`.
+        Network::Internal => super::instance::only_internal(found),
         Network::Public => found.into_iter().filter(|a| !crate::feed_engine::fetcher::is_private_ip(a.ip())).collect(),
     };
     if kept.is_empty() {
-        return Err(not_in(
-            format!("{} is approved as a public host, and it resolves to this machine or a private network. Approve it as a local network if that is what it is.", t.host),
-            "unreachable",
-        ));
+        let said = match network {
+            Network::Internal => format!("{} is approved as a local network, and it resolves to a public address.", t.host),
+            Network::Public => format!("{} is approved as a public host, and it resolves to this machine or a private network. Approve it as a local network if that is what it is.", t.host),
+        };
+        return Err(not_in(said, "unreachable"));
     }
     Ok(kept)
 }

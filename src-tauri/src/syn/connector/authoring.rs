@@ -742,21 +742,6 @@ pub fn find(db: &crate::db::DbBridge, vault_path: &str, need: &str) -> Value {
     }
 }
 
-/// Whether a host is this machine or a private network: a draft that reaches
-/// one is tried as the person's own network, which the host check already
-/// required they named.
-fn is_local(base_url: &str) -> bool {
-    let Some(host) = url::Url::parse(base_url).ok().and_then(|u| u.host_str().map(str::to_lowercase)) else { return false };
-    if host == "localhost" || host.ends_with(".local") || host.ends_with(".localhost") {
-        return true;
-    }
-    match host.trim_matches(|c| c == '[' || c == ']').parse::<std::net::IpAddr>() {
-        Ok(std::net::IpAddr::V4(ip)) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
-        Ok(std::net::IpAddr::V6(ip)) => ip.is_loopback() || (ip.segments()[0] & 0xfe00) == 0xfc00,
-        Err(_) => false,
-    }
-}
-
 /// Call one *reading* operation of a draft, once, before it is proposed — so
 /// a wrong path or a wrong `each` shows now and not after the person approved
 /// it. Nothing is kept: the rows are a sample for the model to check the
@@ -782,7 +767,9 @@ pub async fn try_once(m: &Manifest, op_name: &str, args: &Value, said: &[String]
         label: String::new(),
         zone: Default::default(),
         exposure: Default::default(),
-        network: if is_local(&m.base_url) { super::instance::Network::Internal } else { super::instance::Network::Public },
+        // Judged as approval judges it (`instance::network_for`), so a draft
+        // at `nas.lan` is tried on the network it will be called on once approved.
+        network: super::instance::network_for(&m.base_url),
         pinned_cert: None,
         attested: Default::default(),
         mirrors: Default::default(),
